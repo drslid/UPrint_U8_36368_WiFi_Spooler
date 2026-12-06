@@ -1,184 +1,185 @@
-# Transformer une imprimante Bluetooth UPrint U8 en imprimante Wi-Fi avec un ESP32
+# Turn a UPrint U8 Bluetooth printer into a Wi-Fi printer with an ESP32
 
-[Français](README.md) · [English](docs/guides/en.md) · [Español](docs/guides/es.md) · [Italiano](docs/guides/it.md) · [Deutsch](docs/guides/de.md) · [Nederlands](docs/guides/nl.md)
+**English** · [Français](README.fr.md) · [Español](docs/guides/es.md) · [Italiano](docs/guides/it.md) · [Deutsch](docs/guides/de.md) · [Nederlands](docs/guides/nl.md)
 
-Imprimez sur la **UPrint U8 blanche, réf. 36368**, depuis le menu **Imprimer** de Windows ou d’un iPhone sur votre réseau local. La carte ESP32 reçoit les pages en Wi-Fi par IPP, les convertit en points noirs et les envoie à la U8 par Bluetooth Low Energy (BLE). Une fois configurée, elle fonctionne sans PC allumé. Prévoyez du papier thermique A4, une alimentation USB 5 V pour la carte et la batterie ou le chargeur de la U8. L’EAN du modèle essayé est **3584770741655**. [Fiche fabricant](https://www.uprint.fr/fr/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
+Print to the white **UPrint U8 A4 thermal printer** from Windows or an iPhone on your home Wi-Fi. The ESP32 receives print jobs over IPP, converts each page to black and white and sends it to the U8 over Bluetooth Low Energy (BLE). After setup, you can turn the computer off and print from your phone. You need A4 thermal paper, a 5 V USB supply for the board and either the U8’s battery or its own charger. The model tested is UPrint part **36368**, EAN **3584770741655**. [Manufacturer specifications](https://www.uprint.fr/en/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
 
-| Carte | Port USB de configuration | Essais sur le matériel |
+**[Open the English USB installer](https://drslid.github.io/UPrint_U8_36368_WiFi_Spooler/en/)** · [Quick start](docs/guides/en.md)
+
+| Board | USB port for setup | Hardware tests |
 |---|---|---|
-| **MuseLab nanoESP32-C6, 16 Mo** | `ESP32C6`, à droite avec les deux prises en bas | Impression sur papier confirmée. Sur une photo A4, la U8 a signalé la fin après 52 s, conversion comprise. [Essai et paramètres](docs/FLASHTOY-BLE.md#essai-comparatif-sur-la-passerelle) |
-| **ESP32-WROOM-32 Atelier, 4 Mo, 30 broches, CH340** | Prise unique, au centre | Photo A4 envoyée en IPP direct et confirmée sur papier. File Windows installée et vérifiée avec le pilote Microsoft IPP. Grande page URF de 15,5 Mo contrôlée en aperçu. [Mesures des essais](docs/PROTOCOL.md#wroom-ipp) · [Repérage des boutons](installer/assets/esp32-wroom32.svg) |
+| **MuseLab nanoESP32-C6, 16 MB** | `ESP32C6`, on the right with both ports facing down | Printing confirmed on paper. For one A4 photo, the U8 acknowledged the end of the page after 52 seconds, including conversion. [Test and settings](docs/FLASHTOY-BLE.md#essai-comparatif-sur-la-passerelle) |
+| **Atelier ESP32-WROOM-32, 4 MB, 30 pins, CH340** | Single USB port in the centre | An A4 photo sent directly over IPP printed on paper. Windows installed the queue with the Microsoft IPP Class Driver. A 15.5 MB Apple Raster (URF) page was verified in preview. [Test results](docs/PROTOCOL.md#wroom-ipp) · [Button layout](installer/assets/esp32-wroom32.svg) |
 
-![Installateur en français avec la UPrint U8, le sélecteur de carte réglé sur la NanoESP32-C6 et la photo de ses boutons BOOT et RST](docs/interface.png)
+![English installer showing the UPrint U8, the MuseLab nanoESP32-C6 board selection and its BOOT and RST buttons](docs/interface-en.png)
 
-[Démarrage](#demarrage) · [Branchements](#branchement) · [Suivi et qualité Photo](#suivi) · [Windows, iPhone, Android](#impression-wifi) · [Boîtiers STL](#boitiers) · [Références par pays](#modeles) · [Reconstruction et tests](#tests)
+[Setup](#demarrage) · [Wiring](#branchement) · [Dashboard and photo quality](#suivi) · [Windows, iPhone and Android](#impression-wifi) · [Printable enclosures](#boitiers) · [Regional product listings](#modeles) · [Build and test](#tests)
 
 <a id="demarrage"></a>
 
-## Flasher la carte puis configurer le Wi-Fi
+## Flash the board and set up Wi-Fi
 
-1. Sur le PC, ouvrez l’[installateur en français](https://drslid.github.io/UPrint_U8_36368_WiFi_Spooler/fr/) dans **Chrome ou Edge**. Pour travailler hors ligne, téléchargez le dépôt complet et extrayez-le. Avec Python 3 installé, double-cliquez sur `Lancer-installateur.cmd` sous Windows ou lancez `python3 tools/serve_installer.py` sur macOS ou Linux. Ouvrez l’adresse locale annoncée dans le terminal.
-2. Sélectionnez votre modèle de carte dans l’installateur. Avec un câble USB de données, reliez le PC à la prise **ESP32C6** de la MuseLab, à la prise **MCU USB** de l’Elecrow ou à la **prise unique** de la WROOM-32 Atelier. L’imprimante reste à part pendant cette étape.
-3. Pour entrer en mode flash, maintenez **BOOT** enfoncé, appuyez puis relâchez le bouton de réinitialisation et relâchez **BOOT**. Avec les prises en bas, la **MuseLab** porte BOOT à gauche et RST à droite. Sur l’**Elecrow** illustrée, REST est à gauche et BOOT à droite. Sur la **WROOM-32 Atelier** illustrée, EN est à gauche et BOOT à droite. [Photo MuseLab](https://github.com/wuxx/nanoESP32-C6/blob/master/doc/nanoESP32-C6.jpg) · [Photo Elecrow](https://ae01.alicdn.com/kf/S92bdf51936fe48b18b398dc2793c28c7S.jpg) · [Schéma WROOM-32 Atelier](installer/assets/esp32-wroom32.svg)
-4. Dans **1. Installer le firmware**, cliquez sur **Choisir le port USB**. Vérifiez le modèle et la capacité détectés avant de confirmer l’installation. Laissez le câble branché jusqu’au message **Installation vérifiée**. Sur le C6, si l’installateur reconnaît la table de partitions précédente, il ajoute l’espace pour les documents en conservant le Wi-Fi et la file. Si l’installateur signale que les données existantes peuvent être effacées, lisez son avertissement avant de continuer.
-5. **Débranchez puis rebranchez la carte au PC** sur la même prise USB, sans appuyer sur BOOT. Cliquez sur **Continuer vers le Wi-Fi** et choisissez de nouveau le port USB. Pour configurer une carte déjà programmée, vous pouvez ouvrir directement **2. Configurer le Wi-Fi**.
-6. Après **Choisir le port USB**, regardez l’état de la carte. Si une adresse IP s’affiche, cliquez directement sur **Ouvrir le suivi**. Pour une première connexion, ou pour changer le réseau ou sa clé, ouvrez les réglages, saisissez le nom (SSID) et le mot de passe du réseau **2,4 GHz**, puis cliquez sur **Enregistrer le Wi-Fi**. La clé transite par USB. Quand la carte confirme son adresse IP, notez-la et suivez le schéma de branchement.
+1. Open the [English installer](https://drslid.github.io/UPrint_U8_36368_WiFi_Spooler/en/) in **Chrome or Edge on a computer**. For offline setup, download and extract the repository. With Python 3 installed, double-click `Lancer-installateur.cmd` on Windows or run `python3 tools/serve_installer.py` on macOS or Linux. Open the local address shown in the terminal.
+2. Select your board in the installer. Use a USB **data** cable to connect the computer to **ESP32C6** on the MuseLab, **MCU USB** on the Elecrow or the **single USB port** on the Atelier WROOM-32. You only need the board for this step.
+3. Hold **BOOT**, press and release the reset button, then release **BOOT**. With the USB ports facing down, the **MuseLab** has BOOT on the left and RST on the right. On the **Elecrow** shown, REST is on the left and BOOT on the right. On the **Atelier WROOM-32**, EN is on the left and BOOT on the right. [MuseLab photo](https://github.com/wuxx/nanoESP32-C6/blob/master/doc/nanoESP32-C6.jpg) · [Elecrow photo](https://ae01.alicdn.com/kf/S92bdf51936fe48b18b398dc2793c28c7S.jpg) · [Atelier button layout](installer/assets/esp32-wroom32.svg)
+4. Under **1. Install firmware**, select **Choose USB port**. Check the detected model and flash capacity before confirming. Keep the cable connected until **Installation verified** appears. If the installer recognises the previous C6 partition layout, it adds document storage and preserves the Wi-Fi settings and queue. If it reports that existing data may be erased, review the warning before proceeding.
+5. **Unplug the board and reconnect it to the same USB port with BOOT released.** Select **Continue to Wi-Fi** and choose the USB port again. If the firmware is already installed, you can go straight to **2. Set up Wi-Fi**.
+6. Check the board status. If it shows an IP address, select **Open dashboard**. To join a network or change the password, enter the name (SSID) and password of your **2.4 GHz** network and select **Save Wi-Fi settings**. The password travels over USB. Once the board confirms its IP address, note it and follow the wiring diagram below.
 
-Si le port n’apparaît pas, vérifiez le câble de données et la prise utilisée, puis fermez le moniteur série. Les procédures de récupération figurent dans **Aide au branchement**.
+If the port does not appear, check the data cable and connector, then close any serial monitor using the port. The installer’s **Connection help** section includes recovery steps.
 
-**Si la première configuration avait fonctionné.** Actualisez l’installateur et choisissez le port dans **2. Configurer le Wi-Fi**. Utilisez **Relire l’état** pour vérifier si la carte a repris son Wi-Fi enregistré. Cette lecture fonctionne avec l’ancien firmware. Si l’enregistrement d’un réseau échoue à répétition, le nouveau firmware corrige un conflit avec la reconnexion automatique et distingue les échecs de recherche du réseau, d’authentification, d’attribution d’adresse et de stockage selon les informations de la carte. Avec la même table de partitions, le réseau mémorisé est conservé au flash. Si la nouvelle tentative échoue, la carte essaie de rejoindre son ancien réseau.
+**If Wi-Fi worked before**, refresh the installer, select the USB port under **2. Set up Wi-Fi** and choose **Read status again**. This also works with older firmware and shows whether the board rejoined its saved network. If saving the network repeatedly fails, the updated firmware fixes a conflict with automatic reconnection and distinguishes network discovery, authentication, IP address assignment and storage errors when the board reports them. Updating with the same partition layout preserves the saved network. If the new connection fails, the board tries its previous network again.
 
 <a id="branchement"></a>
 
-## Branchement après la configuration Wi-Fi
+## Connect the board and printer after Wi-Fi setup
 
-![Un chargeur USB alimente la prise CH343 du C6. Une liaison sans fil BLE relie le C6 à la UPrint U8, alimentée par sa batterie ou par son propre chargeur.](installer/assets/branchement.svg)
+![A USB supply powers the C6 through CH343. The board sends pages over BLE to the UPrint U8, which uses its battery or its own charger.](installer/assets/branchement.svg)
 
-![La WROOM-32 utilise son unique prise USB pour le 5 V. La U8 utilise sa batterie ou son chargeur et reçoit les pages par Bluetooth.](installer/assets/branchement-wroom32.svg)
+![A 5 V supply powers the WROOM-32 through its single USB port. The U8 receives pages over Bluetooth and uses its battery or charger.](installer/assets/branchement-wroom32.svg)
 
-1. Une fois l’adresse IP confirmée, débranchez la carte du PC. Branchez une alimentation USB 5 V sur **CH343** pour le C6 ou sur la **prise unique** pour la WROOM-32 Atelier.
-2. Chargez une feuille A4 thermique et allumez la U8 à proximité. Utilisez sa batterie ou branchez son propre chargeur. Si FlashToy est connecté à la U8, déconnectez-le pour libérer la connexion.
-3. Ouvrez l’adresse de la carte depuis le réseau de la maison. Si plusieurs U8 sont présentes, choisissez le nom Bluetooth de la vôtre dans le suivi. Attendez que la U8 soit connectée avant d’envoyer la [mire d’une page](docs/windows/motif-a.pdf). Sur la feuille, vérifiez le trait de 20 mm et les deux carrés.
+1. Once you have the board’s IP address, disconnect it from the computer. Plug a 5 V USB supply into **CH343** on the MuseLab C6 or the **single USB port** on the Atelier WROOM-32.
+2. Load a sheet of A4 thermal paper and turn on the U8 near the board. Use the printer’s battery or its own charger. If FlashToy is connected, disconnect it so the board can connect.
+3. Open the board’s address from your home network. If the dashboard lists several U8 printers, select yours by its Bluetooth name. Once it shows the U8 is connected, print the [one-page test pattern](docs/windows/motif-a.pdf). The sheet should show a 20 mm line and two squares.
 
 <a id="suivi"></a>
 
-## Suivi sur le réseau de la maison
+## Monitor printing on your home network
 
-| File d’attente · exemple dans le suivi | Préparation d’une photo A4 |
+| Print queue on the dashboard | Preparing an A4 photo |
 |---|---|
-| [![File avec ses commandes de pause et de reprise](installer/assets/dashboard-queue-fr.webp)](installer/assets/dashboard-queue-fr.webp) | [![Aperçu de la photo monochrome avant impression](installer/assets/dashboard-photo-fr.webp)](installer/assets/dashboard-photo-fr.webp) |
+| [![Print queue with controls to pause and resume](installer/assets/dashboard-queue-en.webp)](installer/assets/dashboard-queue-en.webp) | [![Black-and-white photo preview before printing](installer/assets/dashboard-photo-en.webp)](installer/assets/dashboard-photo-en.webp) |
 
-Dans **Appareils Bluetooth à proximité**, ouvrez le dernier relevé de la carte ou cliquez sur **Rechercher les appareils**. La liste donne l’adresse, la puissance du signal et la possibilité de connexion, y compris pour un appareil qui n’annonce aucun nom. La U8 choisie est identifiée lorsqu’elle figure dans le relevé. Une U8 déjà connectée peut ne plus annoncer sa présence. Son état de connexion figure en haut de la page.
+Open **Nearby Bluetooth devices** to see the board’s latest scan, or select **Scan for devices** for a fresh one. The list shows each device’s address, signal strength and whether it accepts connections, even when it does not advertise a name. The selected U8 is marked if it appears in the scan. A connected U8 may stop advertising. You can still see its connection status at the top of the dashboard.
 
-Dans **Réglages Wi-Fi de la carte**, vous pouvez consulter le nom du réseau enregistré, sa protection, l’adresse IP actuelle, le canal et le signal. Pour changer de réseau ou de clé, modifiez les champs et enregistrez. La carte teste le réseau 2,4 GHz et demande une adresse IP avant de remplacer les réglages enregistrés. Une tentative infructueuse la ramène au réseau précédent. Après une réussite, rejoignez le nouveau réseau avec votre téléphone ou votre PC et ouvrez l’adresse locale indiquée dans le volet. L’installateur USB permet également de retrouver l’adresse de la carte.
+**Board Wi-Fi settings** shows the saved network name and security, the current IP address, the Wi-Fi channel and the signal strength. To change the network or password, edit the settings and save them. The board tests the 2.4 GHz network and obtains an IP address before replacing its saved settings. If the attempt fails, it returns to the previous network. After a successful change, join the new network on your phone or PC and open the local address shown in the panel. You can also use the USB installer to find the board’s address.
 
-Le suivi affiche la connexion Wi-Fi, l’imprimante BLE sélectionnée et la progression du travail en cours. Les travaux attendent en mémoire flash si la U8 est éteinte. Les documents reçus par IPP utilisent **PWG Raster** ou **Apple Raster (URF)**. Pour imprimer un PDF, une photo ou un document, ouvrez-le dans une application et choisissez **Imprimer**. Le système prépare les pages pour l’imprimante. Les anciens PDF stockés restent accessibles dans la file pour consultation de leur état ou suppression.
+The dashboard shows the Wi-Fi connection, the selected Bluetooth Low Energy (BLE) printer and the progress of the current job. If the U8 is off, jobs wait in flash storage. The gateway receives IPP documents as **PWG Raster** or **Apple Raster (URF)**. To print a PDF, photo or other document, open it in an application and choose **Print**. The operating system prepares the pages for the printer. For older PDFs already stored on the board, you can still check their status or remove them from the queue.
 
-Dans **Qualité d’impression → Rendu par défaut**, choisissez **Document** pour du texte ou des dessins au trait, ou **Photo · dégradés plus fins** pour une photo. Ce choix s’applique quand l’application laisse la qualité à l’imprimante.
+Under **Print quality → Default rendering**, choose **Document** for text or line drawings, or **Photo · smoother gradients** for a photograph. This setting applies when the application lets the printer choose the quality.
 
-**Depuis Photos sur l’iPhone**, ouvrez l’image et choisissez **Partager → Imprimer → Imprimante → UPrint U8**. Pour obtenir des dégradés plus fins quand AirPrint demande la qualité normale, ouvrez d’abord le suivi de la carte dans Safari et cochez **Qualité d’impression → Toujours utiliser le mode Photo**. La carte applique ce tramage aux prochains documents réseau. Décochez l’option pour suivre à nouveau le choix de l’application. Les documents déjà en file gardent leur réglage.
+**In Photos on iPhone**, open the image and choose **Share → Print → Printer → UPrint U8**. For smoother gradients when AirPrint requests normal quality, first open the board’s dashboard in Safari and select **Print quality → Always use Photo mode**. The board applies photo dithering to future network jobs. Clear the checkbox to use the application’s choice again. Jobs already in the queue keep their settings.
 
-**Depuis Safari ou le navigateur du PC**, ouvrez le suivi de la carte sur le Wi-Fi de la maison, puis **Imprimer une photo**. Choisissez l’image et le rendu **Photo · dégradés plus fins**. L’aperçu A4 montre les points qui seront envoyés à la U8. La loupe permet d’inspecter les détails à la résolution de l’imprimante.
+**In Safari or a browser on your PC**, open the board’s dashboard on your home Wi-Fi and choose **Print a photo**. Select the image and choose **Photo · smoother gradients**. The A4 preview shows the dots that will be sent to the U8. Use the **100% magnifier** to inspect details at the printer’s resolution.
 
-Pour éclaircir un visage sombre, augmentez **Tons moyens (gamma)** au-dessus de 1. Pour renforcer les noirs, augmentez **Point noir**. Pour éclaircir les hautes lumières, diminuez **Point blanc**. Comparez l’aperçu à chaque réglage. **Réinitialiser les niveaux** rétablit les valeurs neutres. Touchez ensuite **Mettre la photo en file**. Le navigateur prépare une page monochrome d’environ 496 Kio, quelle que soit la taille du JPEG d’origine. Ces réglages s’appliquent à cette photo.
+To lighten a face in shadow, raise **Midtones (gamma)** above 1. Raise **Black point** for deeper blacks, or lower **White point** to brighten highlights. Check the preview after each adjustment. **Reset levels** restores the neutral values. When you are ready, choose **Add photo to queue**. The browser prepares a monochrome page of about 496 KiB regardless of the original JPEG size. These adjustments apply only to this photo.
 
-La passerelle annonce **300 ppp** à AirPrint et reçoit aussi les documents Apple Raster déjà préparés à 600 ppp. Les clients PWG peuvent demander **203, 300 ou 600 ppp**. La tête thermique imprime à **203 ppp**. Le mode Photo améliore le rendu des tons de gris à cette résolution.
+The gateway advertises **300 dpi** to AirPrint and also accepts Apple Raster documents already prepared at 600 dpi. PWG clients can request **203, 300 or 600 dpi**. The thermal printhead prints at **203 dpi**. Photo mode improves grayscale rendering at that resolution.
 
-La limite d’entrée porte sur les pages préparées par AirPrint ou Windows. Leur taille peut dépasser largement celle du JPEG d’origine. Pendant la réception, la carte prépare une version monochrome adaptée à la U8. Dans **File d’attente**, chaque travail indique son format d’origine, la taille reçue et la taille conservée. L’espace libre peut limiter davantage le document conservé, notamment lorsque plusieurs travaux attendent.
+The input limit applies to the pages prepared by AirPrint or Windows. These can be much larger than the original JPEG. As the document arrives, the board converts it to monochrome for the U8. In **Print queue**, each job shows its original format, the size received and the size stored. Available space can further limit the size the board can retain, especially when several jobs are waiting.
 
-| Stockage de la passerelle | Document IPP entrant | Document conservé par travail |
+| Gateway storage | Incoming IPP document | Stored document per job |
 |---|---:|---:|
-| C6 N16, stockage étendu | 128 Mio | 11 Mio |
-| WROOM-32 Atelier, 4 Mo | 128 Mio | 1 Mio |
-| C6 avec l’ancienne table de partitions | 1 Mio | 1 Mio |
+| C6 N16 with extended storage | 128 MiB | 11 MiB |
+| WROOM-32 Atelier, 4 MB | 128 MiB | 1 MiB |
+| C6 with the older partition table | 1 MiB | 1 MiB |
 
-Le dépôt manuel du suivi accepte un fichier de commandes U8 A4 validé (`.raw`, `.prn` ou `.bin`), limité à **1 Mio** (1 048 576 octets). La passerelle transmet ses commandes telles quelles, quel que soit le réglage Photo.
+You can also upload a validated U8 A4 command file (`.raw`, `.prn` or `.bin`) through the dashboard. The limit is **1 MiB** (1,048,576 bytes). The gateway sends these commands unchanged regardless of the Photo setting.
 
-Pour un document IPP de plusieurs pages, la passerelle vérifie le document entier, puis prépare et envoie les pages à tour de rôle. Elle réutilise les mêmes **470 291 octets** de stockage temporaire et attend la confirmation de la U8 avant la page suivante. La file accepte jusqu’à 12 travaux. Dès que la U8 confirme la dernière page, le document quitte la file et la carte libère son espace. En cas d’interruption ou de confirmation manquante, il reste disponible pour contrôle et relance.
+For a multipage IPP job, the gateway validates the entire document, then prepares and sends one page at a time. It reuses the same **470,291 bytes** of temporary storage and waits for confirmation from the U8 before sending the next page. The queue holds up to 12 jobs. When the U8 confirms the final page, the document leaves the queue and the board frees its storage. If the transfer is interrupted or confirmation is missing, the job remains available for review or retry.
 
-### Comprendre un échec d’impression
+### Troubleshoot a print job
 
-- **Réception du document en cours** indique combien d’octets la carte a déjà reçus du téléphone ou du PC. Le travail obtient son numéro une fois le document entièrement reçu et validé. Après impression, Windows et AirPrint peuvent encore consulter le résultat des 12 dernières clôtures IPP jusqu’au redémarrage de la carte.
-- **Mettre en pause** suspend les prochains départs. Le document en cours continue et les nouveaux documents peuvent être conservés. La carte mémorise la pause au redémarrage.
-- **Arrêter l’envoi** interrompt la conversion ou les prochains blocs Bluetooth et suspend la file. Le bloc en cours et les données déjà reçues par la U8 peuvent encore faire avancer le papier. Quand le dernier bloc est engagé, seul le bouton d’alimentation de la U8 permet ici d’intervenir sur la machine.
-- **Fin de page non confirmée** indique que la notification de fin attendue de la U8 a manqué. La file se met aussi en pause après un envoi interrompu. Vérifiez la feuille. Après un envoi partiel, éteignez puis rallumez la U8 avant de reprendre. Choisissez **Clore sans réimprimer** puis **Reprendre la file**. Une relance explicite recommence le document depuis le début.
-- **Aperçu** affiche chaque page d’un document IPP raster conservé pendant que la passerelle est au repos. Il restitue les pixels monochromes dans le sens du papier. Le journal indique le mode de transfert utilisé et les notifications BLE reçues sur `FF01` et `FF03`.
+- **Receiving document** shows how many bytes the board has received from the phone or PC. The job gets its number once the complete document has arrived and passed validation. After printing, Windows and AirPrint can still query the results of the last 12 closed IPP jobs until the board restarts.
+- **Pause queue** keeps the next job from starting. The current job continues, and the board can still store incoming jobs. The queue stays paused across a restart.
+- **Stop sending** stops conversion or prevents the next Bluetooth blocks from being sent, and pauses the queue. The block already in progress and data the U8 has received can still move the paper. Once the final block is being sent, use the U8’s power button if you need to stop the printer.
+- **End of page unconfirmed** means the expected end-of-page notification from the U8 did not arrive. An interrupted transfer also pauses the queue. Check the printed sheet. After a partial transfer, turn the U8 off and back on before resuming. Choose **Close without reprinting**, then **Resume queue**. If you choose to retry the job, it starts again from the first page.
+- **Preview** shows each page of a stored IPP raster document while the gateway is idle. It displays the monochrome pixels in the orientation they will have on paper. The log shows the transfer mode and the BLE notifications received on `FF01` and `FF03`.
 
-Le tableau de bord affiche les **32 derniers événements** sur les deux cartes. **Télécharger le journal** enregistre jusqu’à **40 événements sur la WROOM-32** ou **80 sur le C6**, horodatés depuis le démarrage. Le port série à 115 200 bauds et `/api/debug/log` donnent accès au diagnostic.
+The dashboard shows the **latest 32 events** on both boards. **Download log** saves up to **40 events on the WROOM-32** or **80 on the C6**, with timestamps measured from startup. Diagnostics are also available over the serial port at 115,200 baud and at `/api/debug/log`.
 
-Pour conserver une trace sur le PC pendant des redémarrages ou des essais de connexion, lancez la commande suivante avec l’adresse de votre carte. Arrêtez la capture avec **Ctrl+C**.
+To keep a record on your PC across board restarts or connection tests, run the command below with your board’s address. Press **Ctrl+C** to stop capturing.
 
 ```powershell
 python tools/suivre_diagnostic.py http://192.0.2.25 --output diagnostic-u8.txt
 ```
 
-Le collecteur lit `/api/debug/events` depuis le réseau local et horodate les événements dans le fichier. Chaque démarrage a un identifiant. Le collecteur reprend après une coupure et signale les lignes déjà sorties de la mémoire circulaire. Les événements encore présents uniquement sur la carte sont perdus à son redémarrage.
+The collector reads `/api/debug/events` over the local network and timestamps the events in the file. Each boot has its own ID. After a connection drops, the collector reconnects and reports any events that have already rolled out of the circular buffer. Events stored only on the board are lost when it restarts.
 
 <a id="impression-wifi"></a>
 
-## Trouver l’imprimante en Wi-Fi
+## Find the printer on Wi-Fi
 
-Pour mettre à jour une carte déjà configurée, utilisez **1. Installer le firmware**. Après **Installation vérifiée**, débranchez puis rebranchez la carte, BOOT relâché. La carte rejoint son Wi-Fi enregistré si la table précédente a été reconnue par l’installateur.
+To update a board you have already set up, choose **1. Install firmware**. When **Installation verified** appears, unplug the board and reconnect it without pressing BOOT. If the installer recognised the previous partition table, the board reconnects to its saved Wi-Fi network.
 
-Connectez le PC ou le téléphone au même réseau local que la carte et ouvrez le sélecteur d’imprimante. Cherchez **UPrint U8**. Selon le système, le nom est suivi de six caractères propres à la carte. La découverte utilise Bonjour (mDNS/DNS-SD) et les clients peuvent ensuite interroger les capacités IPP de la file. Le suivi indique si la carte a publié son annonce. La présence dans chaque menu se vérifie depuis l’appareil concerné.
+Connect your computer or phone to the same local network as the board, open the printer picker and look for **UPrint U8**. Depending on the operating system, the name may end in six characters that identify your board. The board advertises the printer through Bonjour (mDNS/DNS-SD). Clients can then query the queue’s capabilities over IPP. The dashboard shows whether the board has published its announcement. Check the printer picker on each device to see whether it has found the U8.
 
-| Appareil | Où chercher | Comment lancer la recherche |
+| Device | Where to look | How to find the printer |
 |---|---|---|
-| Windows 11 | **Paramètres → Bluetooth et appareils → Imprimantes et scanners** | Cliquez sur **Ajouter un appareil** et laissez la recherche se terminer. Choisissez la U8 si Windows la propose. [Microsoft](https://support.microsoft.com/fr-fr/windows/hardware/printer/add-or-install-a-printer-in-windows) |
-| iPhone | Dans **Photos** ou **Fichiers**, ouvrez **Partager → Imprimer** | Touchez **Imprimante** ou **Sélectionner une imprimante**. La carte publie le sous-type Bonjour `_universal._sub._ipp._tcp` recherché par les appareils Apple et annonce la réception URF. [Apple](https://support.apple.com/fr-fr/guide/deployment/dep3b4cf515/web) |
-| Android | Dans une application avec **Imprimer**, ouvrez la liste des imprimantes | Ouvrez **Toutes les imprimantes** avec le service d’impression par défaut activé. La carte annonce ses formats dans `_ipp._tcp` et répond aux demandes de capacités. [Service d’impression Android](https://android.googlesource.com/platform/packages/services/BuiltInPrintService/+/refs/heads/main/src/com/android/bips/discovery/MdnsDiscovery.java) |
+| Windows 11 | **Settings → Bluetooth & devices → Printers & scanners** | Select **Add device** and wait for the search to finish. Choose the U8 if it appears. [Microsoft](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows) |
+| iPhone | In **Photos** or **Files**, choose **Share → Print**. | Tap **Printer** or **Select Printer**. The board advertises the Bonjour subtype `_universal._sub._ipp._tcp` used by Apple devices and lists URF as a supported format. [Apple](https://support.apple.com/guide/deployment/airprint-payload-settings-dep3b4cf515/web) |
+| Android | In an app that supports **Print**, open the printer list. | With the default print service enabled, select **All printers**. The board advertises its formats under `_ipp._tcp` and responds to capability queries. [Android print service](https://android.googlesource.com/platform/packages/services/BuiltInPrintService/+/refs/heads/main/src/com/android/bips/discovery/MdnsDiscovery.java) |
 
-Un petit document envoyé depuis un iPhone a été confirmé sur papier avec le C6. Ce projet indépendant ne revendique aucune certification AirPrint ou Mopria. Le parcours du service d’impression Android sur un téléphone réel reste à vérifier.
+A small document sent from an iPhone through the C6 was verified on paper. This independent project claims no AirPrint or Mopria certification. Printing through the default service on a physical Android phone still needs verification.
 
-Pour diagnostiquer une absence, vérifiez dans le suivi de la carte que l’annonce est active. Un réseau invité qui isole les appareils peut empêcher la découverte. Depuis un poste équipé de Bonjour, `dns-sd -B _ipp._tcp,_universal local.` vérifie l’annonce destinée au sélecteur Apple. Avec CUPS, exécutez `ipptool -tv ipp://192.0.2.25:631/ipp/print tests/ipp/etat.test` depuis la racine du dépôt en remplaçant l’adresse d’exemple par celle de la carte. [Test IPP](tests/ipp/etat.test)
+If the printer is missing, check the board’s dashboard to see whether the announcement is active. Guest networks that isolate devices can prevent discovery. On a computer with Bonjour, run `dns-sd -B _ipp._tcp,_universal local.` to check the announcement used by the Apple printer picker. With CUPS, run `ipptool -tv ipp://192.0.2.25:631/ipp/print tests/ipp/etat.test` from the repository root, replacing the example address with your board’s IP address. [IPP test](tests/ipp/etat.test)
 
-Sous Windows 11, `powershell.exe -NoProfile -File .\tools\test_windows_discovery.ps1` observe séparément l’annonce DNS-SD et la détection du périphérique par le fournisseur d’imprimantes IPP de Windows. Le script interroge le système pendant 12 secondes. Le critère de réussite côté utilisateur reste l’apparition dans **Ajouter un appareil**. [Diagnostic Windows](tools/test_windows_discovery.ps1)
+On Windows 11, `powershell.exe -NoProfile -File .\tools\test_windows_discovery.ps1` checks the DNS-SD announcement and, separately, whether the Windows IPP printer provider detects the device. The script queries the system for 12 seconds. To verify discovery from the user’s perspective, look for the printer under **Add device**. [Windows diagnostic](tools/test_windows_discovery.ps1)
 
-Pour le premier essai, ouvrez le [motif d’une page](docs/windows/motif-a.pdf) sur l’appareil connecté au Wi-Fi et choisissez la file **UPrint U8**. À la fin du transfert, le document disparaît de la file. Vérifiez la présence du trait et des deux carrés sur la feuille.
+For your first print, open the test pattern on a device connected to Wi-Fi and choose the **UPrint U8** queue. When the transfer finishes, the document leaves the queue. Check the printed sheet for the line and two squares. [One-page test pattern](docs/windows/motif-a.pdf)
 
-## Comparaison des essais matériels
+## Hardware test results
 
-- **WROOM-32 Atelier.** La photo A4 envoyée depuis Windows en IPP direct a été reçue en 16,3 s. Après environ 45,5 s de conversion et d’envoi en BLE, le tirage a été confirmé sur papier. Windows a également découvert et installé la file de la carte depuis **Ajouter un appareil**. Le **Microsoft IPP Class Driver** a préparé un JPEG d’environ 19,6 Mo. La WROOM a reçu le document et son aperçu A4 a été vérifié, file en pause. [Mesures des trois essais](docs/PROTOCOL.md#wroom-ipp)
-
-- **Impression USB depuis Windows validée sur papier.** La file **U8** sur **USB001** utilise le pilote signé v1.2.5.0. Sur l’exemplaire `VID_5958&PID_0800`, l’utilisateur a confirmé la sortie du motif au trait et aux deux carrés. Pour reproduire cet essai, reliez la U8 directement au PC et choisissez la file **U8** et le format **A4[210*297mm]-203DPI**. [Petit motif PDF](docs/windows/motif-a.pdf) · [Relevé USB et procédure d’essai](docs/PROTOCOL.md)
-- **AirPrint.** Un petit document envoyé depuis l’iPhone a été confirmé sur papier. Pour tester une grande photo, un client IPP a envoyé au C6 physique une page Apple Raster A4 à 600 ppp de **15 484 363 octets**. L’ancien firmware refusait cette taille. Le C6 a reçu la page en **88 secondes** et a conservé **1 896 974 octets** en mode Photo. L’aperçu produit sur la carte correspondait pixel pour pixel à la référence. Cet essai a utilisé la file en pause. L’impression de la photo d’origine depuis le menu **Imprimer** de l’iPhone reste à confirmer sur papier.
-- **Photo depuis le suivi.** Sur WebKit en profil mobile, une photo JPEG de 4 032 × 3 024 pixels (19 612 283 octets) a produit une page de 507 462 octets. La NanoESP32-C6 a reçu le travail en dix secondes et son aperçu correspondait pixel pour pixel à la référence. Cet essai a utilisé la file en pause. Le rendu sur papier depuis le suivi sur iPhone et l’impression depuis Android restent à vérifier.
-- **Photo depuis Windows.** Le pilote Microsoft IPP a envoyé le même JPEG de 12 mégapixels à la file Wi-Fi de la U8. Le C6 a reçu un PWG de 2 751 697 octets en 12 secondes et en a conservé 262 678. L’aperçu A4 a été vérifié sur la carte, file en pause.
-- **Réception sur deux connexions.** Avec une première connexion TCP silencieuse, le C6 a répondu à une consultation IPP sur la seconde en 0,09 s. Dans les mêmes conditions, il a reçu une page URF de 2 263 862 octets à 300 ppp. Le suivi indiquait déjà les octets reçus avant l’apparition du travail. [Test de disponibilité IPP](tests/ipp/parallel_status.py)
-- **Essai AirPrint sur le réseau de la maison.** Un envoi en qualité Photo à 300 ppp a produit une page URF de 5 674 830 octets. Pendant les 38 secondes de réception, le client a continué à interroger le C6 sur une seconde connexion. La U8 a confirmé la fin de page 57 secondes après la prise en charge du travail. Le travail avait alors disparu de la file, son fichier avait été supprimé et le client IPP pouvait toujours lire son état final.
-- **Réglage des gris.** Une mire envoyée par WebKit mobile a donné 127 points noirs sur 256 pour un gris moyen avec les réglages neutres. Avec un point noir de 32, un point blanc de 224 et un gamma de 1,50, le même gris a donné 94 points noirs. La loupe et la page préparée par le C6 correspondaient aux points attendus.
+- **Atelier WROOM-32.** The board received an A4 photo sent directly over IPP from Windows in 16.3 seconds. Conversion and BLE transfer took another 45.5 seconds or so. The print was confirmed on paper. Windows also discovered and installed the board’s queue through **Add device**. The **Microsoft IPP Class Driver** processed a JPEG of about 19.6 MB. The WROOM received the document and its A4 preview was checked with the queue paused. [Measurements from all three tests](docs/PROTOCOL.md#wroom-ipp)
+- **Windows USB print, verified on paper.** The **U8** queue on **USB001** uses signed driver v1.2.5.0. On the unit identified as `VID_5958&PID_0800`, the user confirmed that the line and two squares printed correctly. To repeat the test, connect the U8 directly to the PC, choose the **U8** queue and select **A4[210*297mm]-203DPI**. [Test pattern PDF](docs/windows/motif-a.pdf) · [USB observations and test procedure](docs/PROTOCOL.md)
+- **AirPrint.** A small document sent from the iPhone was verified on paper. To test a large photo, an IPP client sent an A4 Apple Raster page at 600 dpi, **15,484,363 bytes**, to the physical C6. Earlier firmware rejected a document this size. The C6 received the page in **88 seconds** and stored **1,896,974 bytes** in Photo mode. The board’s preview matched the reference pixel for pixel. The queue stayed paused for this test. A paper print of the original photo sent from the iPhone’s **Print** menu still needs confirmation.
+- **Photo from the dashboard.** In WebKit with a mobile browser profile, a 4,032 × 3,024 pixel JPEG (19,612,283 bytes) produced a 507,462-byte page. The NanoESP32-C6 received the job in ten seconds and its preview matched the reference pixel for pixel. The queue stayed paused. Paper output from the iPhone dashboard and printing from Android still need verification.
+- **Photo from Windows.** The Microsoft IPP driver sent the same 12-megapixel JPEG to the U8’s Wi-Fi queue. The C6 received 2,751,697 bytes of PWG Raster in 12 seconds and stored 262,678 bytes. The A4 preview was checked on the board with the queue paused.
+- **Two simultaneous connections.** With the first TCP connection idle, the C6 answered an IPP query on the second connection in 0.09 seconds. Under the same conditions, it received a 2,263,862-byte URF page at 300 dpi. The dashboard showed the incoming byte count before the job appeared in the queue. [IPP availability test](tests/ipp/parallel_status.py)
+- **AirPrint on the home network.** A job sent at 300 dpi in Photo mode produced a 5,674,830-byte URF page. During the 38-second upload, the client continued to query the C6 over a second connection. The U8 confirmed the end of the page 57 seconds after the board accepted the job. At that point, the job had left the queue and its file had been deleted. The IPP client could still read its final status.
+- **Grayscale adjustment.** With neutral settings, a test pattern sent from mobile WebKit produced 127 black dots out of 256 for a mid-gray patch. With the black point set to 32, the white point to 224 and gamma to 1.50, the same patch produced 94 black dots. Both the magnified preview and the page prepared by the C6 matched the expected dot pattern.
 
 <a id="boitiers"></a>
 
-## Boîtier ESP32 à imprimer en 3D
+## 3D-printable ESP32 enclosures
 
-L’archive réunit les quatre STL, les aperçus, les sources et la notice. [Télécharger les deux boîtiers (.zip)](installer/assets/boitiers-uprint-u8.zip)
+The archive contains all four STL files, previews, editable sources and assembly instructions. [Download both enclosures (.zip)](installer/assets/boitiers-uprint-u8.zip)
 
-| Carte | Aperçu | Pièces STL |
+| Board | Preview | STL files |
 |---|---|---|
-| MuseLab nanoESP32-C6 avec deux USB-C | [Vue du boîtier](cases/muselab-nanoesp32-c6-apercu.png) | [Fond C6](cases/STL/muselab-nanoesp32-c6-fond.stl) · [Couvercle C6](cases/STL/muselab-nanoesp32-c6-couvercle.stl) |
-| Atelier ESP32-WROOM-32 à 30 broches | [Vue du boîtier](cases/atelier-esp32-wroom32-apercu.png) | [Fond WROOM](cases/STL/atelier-esp32-wroom32-fond.stl) · [Couvercle WROOM](cases/STL/atelier-esp32-wroom32-couvercle.stl) |
+| MuseLab nanoESP32-C6 with two USB-C ports | [Enclosure preview](cases/muselab-nanoesp32-c6-apercu.png) | [C6 base](cases/STL/muselab-nanoesp32-c6-fond.stl) · [C6 lid](cases/STL/muselab-nanoesp32-c6-couvercle.stl) |
+| Atelier ESP32-WROOM-32 with 30 pins | [Enclosure preview](cases/atelier-esp32-wroom32-apercu.png) | [WROOM base](cases/STL/atelier-esp32-wroom32-fond.stl) · [WROOM lid](cases/STL/atelier-esp32-wroom32-couvercle.stl) |
 
-Chaque modèle se ferme avec quatre vis autotaraudeuses de 2,5 × 8 mm. Mesurez votre carte et la fiche USB avant de lancer l’impression 3D. Le tranchage des deux paires a été vérifié sur un profil Bambu Lab P1S. Le montage physique reste à essayer. Les cotes sont modifiables et les pièces sont distribuées sous CC BY 4.0. [Montage et cotes à vérifier](cases/LISEZMOI.md) · [Paramètres des cartes](cases/cartes.json) · [Source géométrique](cases/boitiers.py)
+Each enclosure closes with four 2.5 × 8 mm self-tapping screws. Measure your board and USB plug before printing. Both base-and-lid pairs have been sliced with a Bambu Lab P1S profile. Their fit on the physical boards still needs checking. The dimensions are editable and the parts are licensed under CC BY 4.0. [Assembly and dimensions to check](cases/LISEZMOI.md) · [Board dimensions and settings](cases/cartes.json) · [Enclosure design source](cases/boitiers.py)
 
 <a id="modeles"></a>
 
-## Identifier la UPrint U8 selon le pays
+## Identify the UPrint U8 in your country
 
-La fiche française d’UPrint identifie la **U8 blanche** par la référence **36368** et l’EAN **3584770741655**. Les cinq catalogues régionaux LDLC ci-dessous utilisent la même fiche **PB00717575**. Digiline présente la UPrint U8 blanche à Malte sous sa propre référence **207712**. Ces liens permettent d’identifier le produit et de vérifier sa disponibilité sur place.
+UPrint’s French catalogue lists the **white U8** as part number **36368**, EAN **3584770741655**. The five regional LDLC catalogues below share product listing **PB00717575**. In Malta, Digiline lists the white UPrint U8 under its own part number, **207712**. Use these listings to identify the model and check local availability.
 
-[France · UPrint](https://www.uprint.fr/fr/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html) · [Belgique · LDLC](https://www.ldlc.com/fr-be/fiche/PB00717575.html) · [Suisse · LDLC](https://www.ldlc.com/fr-ch/fiche/PB00717575.html) · [Luxembourg · LDLC](https://www.ldlc.com/fr-lu/fiche/PB00717575.html) · [Italie · LDLC](https://www.ldlc.com/it-it/scheda/PB00717575.html) · [Espagne · LDLC](https://www.ldlc.com/es-es/ficha/PB00717575.html) · [Malte · Digiline](https://digiline.mt/shop/computing/printers-scanners/printers/inkjet-printers/uprint-printer-portable-u8/)
+[France · UPrint](https://www.uprint.fr/fr/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html) · [Belgium · LDLC](https://www.ldlc.com/fr-be/fiche/PB00717575.html) · [Switzerland · LDLC](https://www.ldlc.com/fr-ch/fiche/PB00717575.html) · [Luxembourg · LDLC](https://www.ldlc.com/fr-lu/fiche/PB00717575.html) · [Italy · LDLC](https://www.ldlc.com/it-it/scheda/PB00717575.html) · [Spain · LDLC](https://www.ldlc.com/es-es/ficha/PB00717575.html) · [Malta · Digiline](https://digiline.mt/shop/computing/printers-scanners/printers/inkjet-printers/uprint-printer-portable-u8/)
 
 <a id="tests"></a>
 
-## Reconstruire et vérifier
+## Rebuild and test
 
-Pour utiliser le flasheur sur PC, les fichiers précompilés sont dans `installer/firmware/`. Le manifeste donne les adresses de flash et les sommes SHA-256. Les segments de démarrage, de partitionnement, de sélection de l’application et de l’application sont écrits séparément.
+The prebuilt files for the desktop installer are in `installer/firmware/`. The manifest lists their flash addresses and SHA-256 checksums. The installer writes separate segments for the bootloader, partition table, application selection and application.
 
-Pour reconstruire le profil **C6 N16** avec Python 3.9+ et Arduino CLI 1.3.1, exécutez les commandes suivantes depuis la racine du dépôt.
+To rebuild the **C6 N16** profile with Python 3.9+ and Arduino CLI 1.3.1, run these commands from the repository root.
 
 ```sh
 python firmware/build.py --install
 python firmware/package_installer.py
 ```
 
-Le profil **ESP32-WROOM-32, 4 Mo** utilise une table de partitions qui garde la file et le fichier de page temporaire sur le même volume. Son pont CH340 fournit la liaison série. Les commandes suivantes préparent ses quatre segments dans `installer/firmware/wroom32/`.
+The **4 MB ESP32-WROOM-32** profile uses a partition table that keeps the queue and temporary page file on the same volume. Its CH340 bridge provides the serial connection. These commands package its four segments in `installer/firmware/wroom32/`.
 
 ```sh
 python firmware/build.py --target wroom32 --build-dir .build-wroom
 python firmware/package_installer.py --target wroom32 --build-dir .build-wroom
 ```
 
-Les deux profils utilisent Arduino-ESP32 3.3.8, ArduinoJson 7.4.2 et NimBLE-Arduino 2.3.7. Le **C6 N16** utilise l’USB CDC natif. Sa table conserve toutes les partitions précédentes, dont les réglages NVS à `0x9000` et le premier LittleFS à `0x210000`. Elle ajoute une seconde partition LittleFS, `ippstore`, à `0x400000` dans les 12 Mio jusque-là inutilisés. Depuis la table précédente, l’installation préserve les réglages Wi-Fi et les travaux enregistrés. L’installateur vérifie les empreintes SHA-256 des quatre segments et les écrit sans effacement global.
+Both profiles use Arduino-ESP32 3.3.8, ArduinoJson 7.4.2 and NimBLE-Arduino 2.3.7. The **C6 N16** uses native USB CDC. Its partition table retains all previous partitions, including NVS settings at `0x9000` and the first LittleFS volume at `0x210000`. It adds a second LittleFS partition, `ippstore`, at `0x400000` in the previously unused 12 MiB. Upgrading from the previous table preserves Wi-Fi settings and stored jobs. The installer verifies the SHA-256 checksums of all four segments and writes them without erasing the entire flash.
 
-Sur la carte physique, Windows a détecté le port USB Serial/JTAG natif. L’outil Espressif a confirmé un **ESP32-C6 révision 0.2 avec 16 Mo de flash** lors d’une lecture sans écriture. [Relevé matériel](docs/PROTOCOL.md)
+On the physical board, Windows detected the native USB Serial/JTAG port. A read-only check with the Espressif tool identified an **ESP32-C6 revision 0.2 with 16 MB of flash**. [Hardware observations](docs/PROTOCOL.md)
 
-Le client CUPS `ipptool` a exercé le serveur HTTP/IPP et le stockage du firmware sur boucle locale avec un vrai PWG A4 et les deux modes HTTP, longueur fixe et transfert par blocs. Les tests de la file couvrent la récupération après redémarrage, la limite de taille, les écritures interrompues et la protection contre un renvoi involontaire. Les tests raster comparent également les pages natives obtenues en PWG et en URF. [Contrôles du service](tests/ipp/etat.test) · [Cycle de travail PWG](tests/ipp/cycle.test) · [Conversion raster](tests/raster)
+The CUPS client `ipptool` exercised the firmware’s HTTP/IPP server and storage over loopback with an actual A4 PWG Raster document, using both fixed-length and chunked HTTP transfers. The queue tests cover recovery after reboot, size limits, interrupted writes and protection against accidental retransmission. The raster tests also compare the printer-native pages produced from PWG and URF inputs. [Service checks](tests/ipp/etat.test) · [PWG job lifecycle](tests/ipp/cycle.test) · [Raster conversion](tests/raster)
 
-**Windows sur le réseau de la maison.** Windows 11 a découvert **UPrint U8** avec le suffixe de la carte et installé le **Microsoft IPP Class Driver**. Une mire imprimée depuis le navigateur est arrivée au C6 sous forme d’un document PWG de trois pages (628 006 octets). Après correction du stockage temporaire, la passerelle a transmis ce même document en 2 min 04 s. La U8 a confirmé séparément la fin de chacune des trois pages. Le menu **Ctrl + P** utilise la file Wi-Fi. On peut aussi retrouver cette file avec **Windows + R** puis `shell:PrintersFolder`. [Essais du protocole U8](docs/PROTOCOL.md)
+**Windows on the home network.** Windows 11 discovered **UPrint U8** with the board’s suffix and installed the **Microsoft IPP Class Driver**. A test pattern printed from a browser reached the C6 as a three-page PWG Raster document (628,006 bytes). After a fix to temporary storage, the gateway transmitted the same document in 2 minutes and 4 seconds. The U8 confirmed the end of each of the three pages separately. The Wi-Fi queue is available in the **Ctrl + P** print dialog. You can also find it by pressing **Windows + R** and entering `shell:PrintersFolder`. [U8 protocol tests](docs/PROTOCOL.md)
 
-Le test C++17 `tests/wifi/provision.cpp` exécute le gestionnaire Wi-Fi du firmware avec une radio et un stockage simulés. Il vérifie notamment la reconfiguration pendant une connexion, le changement de clé et le retour au réseau enregistré après un échec.
+The C++17 test `tests/wifi/provision.cpp` runs the firmware’s Wi-Fi manager with simulated radio and storage. It checks reconfiguration during a connection attempt, password changes and recovery of the saved network after a failed attempt.
 
-Avec Node.js 20 ou ultérieur et Chrome installé, exécutez `npm ci` puis `npm test` dans `installer/tests` pour l’installateur et dans `tests/browser` pour la page embarquée. Les tests emploient des ports série et des réponses HTTP simulés. Le test `python tests/test_payloads.py` vérifie le comparateur de deux exports USB. Les trois documents de test Windows sont dans `docs/windows/`. Le propriétaire de la carte a confirmé le fonctionnement du flash par USB avec la version précédente.
+With Node.js 20 or later and Chrome installed, run `npm ci` followed by `npm test` in `installer/tests` for the installer and in `tests/browser` for the embedded dashboard. These tests use simulated serial ports and HTTP responses. The command `python tests/test_payloads.py` tests the tool that compares two USB exports. The three Windows test documents are in `docs/windows/`. The board’s owner confirmed that USB flashing worked with the previous version.
 
-L’installateur reprend l’organisation des projets ZiGate et LYWSD02. La photo de l’imprimante provient d’UPrint / Lama France, celle de la carte de MuseLab. Les notices des composants du flasheur sont fournies avec le projet. [ZiGate](https://github.com/drslid/zigate-zigbee2mqtt-home-assistant) · [LYWSD02 BLE Dashboard](https://github.com/drslid/LYWSD02_BLE_Dashboard) · [NanoESP32-C6 MuseLab](https://github.com/wuxx/nanoESP32-C6) · [UPrint 36368](https://www.uprint.fr/fr/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html) · [Licences](installer/licenses)
+The installer follows the layout of the ZiGate and LYWSD02 projects. The printer photo is from UPrint / Lama France and the board photo is from MuseLab. The repository includes the notices for the installer’s components. [ZiGate](https://github.com/drslid/zigate-zigbee2mqtt-home-assistant) · [LYWSD02 BLE Dashboard](https://github.com/drslid/LYWSD02_BLE_Dashboard) · [MuseLab NanoESP32-C6](https://github.com/wuxx/nanoESP32-C6) · [UPrint 36368](https://www.uprint.fr/en/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html) · [Licences](installer/licenses)

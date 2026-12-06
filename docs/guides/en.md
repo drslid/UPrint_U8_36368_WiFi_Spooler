@@ -1,6 +1,6 @@
 # UPrint U8 Wi-Fi print server for Windows and iPhone
 
-[Français](../../README.md) · **English** · [Español](es.md) · [Italiano](it.md) · [Deutsch](de.md) · [Nederlands](nl.md)
+[Français](../../README.fr.md) · [Full English README](../../README.md) · [Español](es.md) · [Italiano](it.md) · [Deutsch](de.md) · [Nederlands](nl.md)
 
 This ESP32 print server puts the white **UPrint U8 portable A4 thermal printer** (part **36368**, EAN **3584770741655**) on your local network. Your computer or phone sends a print job over Wi-Fi. The board converts each page to black and white and sends it to the U8 over Bluetooth Low Energy. Once set up, the board runs without the computer. [Printer specifications](https://www.uprint.fr/en/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
 

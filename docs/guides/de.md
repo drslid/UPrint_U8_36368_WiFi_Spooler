@@ -1,6 +1,6 @@
 # UPrint U8 im WLAN: ESP32-Druckserver für Windows und iPhone
 
-[Français](../../README.md) · [English](en.md) · [Español](es.md) · [Italiano](it.md) · **Deutsch** · [Nederlands](nl.md)
+[Français](../../README.fr.md) · [English](../../README.md) · [Español](es.md) · [Italiano](it.md) · **Deutsch** · [Nederlands](nl.md)
 
 Mit diesem Druckserver lässt sich der weiße **mobile A4-Thermodrucker UPrint U8** (Artikelnummer **36368**, EAN **3584770741655**) im Heimnetz verwenden. PC oder Smartphone senden den Druckauftrag per WLAN an den ESP32. Die Platine wandelt die Seiten in Schwarzweiß um und überträgt sie per Bluetooth Low Energy (BLE) an den Drucker. Nach der Einrichtung kann der PC ausgeschaltet bleiben. [Produktseite des Herstellers](https://www.uprint.fr/en/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
 

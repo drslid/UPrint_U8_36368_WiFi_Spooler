@@ -1,6 +1,6 @@
 # UPrint U8 via wifi: een ESP32-printserver voor Windows en iPhone
 
-[Français](../../README.md) · [English](en.md) · [Español](es.md) · [Italiano](it.md) · [Deutsch](de.md) · **Nederlands**
+[Français](../../README.fr.md) · [English](../../README.md) · [Español](es.md) · [Italiano](it.md) · [Deutsch](de.md) · **Nederlands**
 
 Met deze printserver gebruik je de witte **UPrint U8 draagbare thermische A4-printer** (artikelnummer **36368**, EAN **3584770741655**) op je thuisnetwerk. Je computer of telefoon stuurt de afdruk via wifi naar de ESP32. Het bord zet elke pagina om naar zwart-wit en stuurt die via Bluetooth Low Energy (BLE) naar de U8. Na het instellen kan de computer uit. [Productpagina van de fabrikant](https://www.uprint.fr/en/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
 

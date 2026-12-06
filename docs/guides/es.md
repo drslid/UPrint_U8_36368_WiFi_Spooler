@@ -1,6 +1,6 @@
 # UPrint U8 por Wi-Fi: servidor de impresión ESP32 para Windows y iPhone
 
-[Français](../../README.md) · [English](en.md) · **Español** · [Italiano](it.md) · [Deutsch](de.md) · [Nederlands](nl.md)
+[Français](../../README.fr.md) · [English](../../README.md) · **Español** · [Italiano](it.md) · [Deutsch](de.md) · [Nederlands](nl.md)
 
 Esta pasarela permite usar la **impresora térmica A4 portátil UPrint U8** blanca (referencia **36368**, EAN **3584770741655**) desde la red de casa. El móvil o el ordenador envía el documento por Wi-Fi. La placa ESP32 prepara las páginas en blanco y negro y las transmite a la U8 mediante Bluetooth de bajo consumo (BLE). Tras la configuración, se puede apagar el ordenador. [Ficha de la UPrint U8 en España](https://www.ldlc.com/es-es/ficha/PB00717575.html)
 

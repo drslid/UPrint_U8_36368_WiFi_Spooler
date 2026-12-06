@@ -1,6 +1,6 @@
 # UPrint U8 in Wi-Fi con ESP32: stampa da Windows e iPhone
 
-[Français](../../README.md) · [English](en.md) · [Español](es.md) · **Italiano** · [Deutsch](de.md) · [Nederlands](nl.md)
+[Français](../../README.fr.md) · [English](../../README.md) · [Español](es.md) · **Italiano** · [Deutsch](de.md) · [Nederlands](nl.md)
 
 Questo server di stampa collega alla rete di casa la **stampante termica portatile A4 UPrint U8** bianca (codice **36368**, EAN **3584770741655**). Il telefono o il computer invia il documento via Wi-Fi alla scheda ESP32. La scheda prepara le pagine in bianco e nero e le trasmette alla U8 tramite Bluetooth Low Energy (BLE). Dopo la configurazione il computer può restare spento. [Scheda della UPrint U8 in Italia](https://www.ldlc.com/it-it/scheda/PB00717575.html)
 
