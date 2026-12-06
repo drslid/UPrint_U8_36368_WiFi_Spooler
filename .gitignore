@@ -1,0 +1,11 @@
+.build/
+firmware/wifi.local.h
+__pycache__/
+node_modules/
+captures/
+*.pcap
+*.pcapng
+*.btsnoop
+btsnoop_hci.log
+bugreport*.zip
+releve-usb*.json

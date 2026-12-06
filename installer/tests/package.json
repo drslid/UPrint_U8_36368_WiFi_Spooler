@@ -1,0 +1,11 @@
+{
+  "name": "uprint-installateur-tests",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node test.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

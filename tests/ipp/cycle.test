@@ -1,0 +1,78 @@
+# Crée puis supprime uniquement son propre travail. Utiliser sur une passerelle de test sans liaison imprimante, avec un fichier PWG Raster en option -f.
+# Exemple avec un serveur de test local sur le port 8631 :
+# ipptool -t -f controle.pwg ipp://127.0.0.1:8631/ipp/print tests/ipp/cycle.test
+{
+  NAME "Conserver le PWG Raster de contrôle"
+  VERSION 2.0
+  OPERATION Print-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR name requesting-user-name controle
+  ATTR name job-name controle-ipp
+  ATTR mimeMediaType document-format image/pwg-raster
+  ATTR boolean ipp-attribute-fidelity true
+  GROUP job-attributes-tag
+  ATTR resolution printer-resolution 600dpi
+  ATTR enum print-quality 5
+  FILE $filename
+  STATUS successful-ok
+  EXPECT job-id OF-TYPE integer DEFINE-VALUE controle_id
+  EXPECT job-uri OF-TYPE uri DEFINE-VALUE controle_uri
+  EXPECT job-state OF-TYPE enum WITH-VALUE 4
+  EXPECT job-state-reasons WITH-VALUE resources-are-not-ready
+}
+{
+  NAME "Relire le travail par son URI"
+  VERSION 2.0
+  OPERATION Get-Job-Attributes
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri job-uri $controle_uri
+  STATUS successful-ok
+  EXPECT job-id WITH-VALUE $controle_id
+  EXPECT job-name WITH-VALUE controle-ipp
+  EXPECT job-originating-user-name WITH-VALUE controle
+  EXPECT document-format-supplied WITH-VALUE "image/pwg-raster"
+  EXPECT printer-resolution WITH-VALUE 600dpi
+  EXPECT print-quality WITH-VALUE 5
+  EXPECT job-impressions-completed WITH-VALUE 0
+}
+{
+  NAME "Lister le travail conservé"
+  VERSION 2.0
+  OPERATION Get-Jobs
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR name requesting-user-name controle
+  ATTR boolean my-jobs true
+  ATTR keyword requested-attributes job-id,job-state
+  STATUS successful-ok
+  EXPECT job-id WITH-VALUE $controle_id
+}
+{
+  NAME "Annuler le travail de contrôle"
+  VERSION 2.0
+  OPERATION Cancel-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR integer job-id $controle_id
+  STATUS successful-ok
+}
+{
+  NAME "Vérifier la suppression"
+  VERSION 2.0
+  OPERATION Get-Job-Attributes
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri job-uri $controle_uri
+  STATUS client-error-not-found
+  EXPECT !job-id
+}

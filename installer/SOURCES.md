@@ -1,0 +1,12 @@
+# Ressources de l’installateur PC
+
+- Le module local esp-tools.js est le bundle esptool-js 0.7.1, pako, atob-lite et noble-hashes utilisé par le projet ZiGate. Les licences correspondantes se trouvent dans le dossier licenses. [Bundle ZiGate, révision 5c3d7d2](https://github.com/drslid/zigate-zigbee2mqtt-home-assistant/tree/5c3d7d2c9cb600e6e7cf550e0046133120f3cdf5) · [esptool-js](https://github.com/espressif/esptool-js)
+- La police Instrument Sans est chargée depuis le dossier assets. Sa licence OFL est fournie dans licenses/Instrument-Sans-OFL.txt.
+- Photo de la UPrint U8 blanche par UPrint / Lama France, référence fabricant **36368**, EAN **3584770741655**. Le fichier WebP est servi localement par l’installateur. [Photo du fabricant](https://www.uprint.fr/media/cache/produit/visuels/3/6/36368_1_450x450.jpg) · [Fiche UPrint](https://www.uprint.fr/fr/produit/uprint-imprimante-thermique-a4-u8-blanc-48692.html)
+- Photos de la NanoESP32-C6 par MuseLab, recadrées et converties en WebP. La vue de dessus montre le connecteur natif **ESP32C6** de la carte illustrée. [Photo de dessus](https://github.com/wuxx/nanoESP32-C6/blob/master/doc/nanoESP32-C6.jpg) · [Photo en perspective](https://github.com/wuxx/nanoESP32-C6/blob/master/doc/nanoESP32-C6-3.jpg)
+- Le filtre USB 303A:1001 identifie le contrôleur USB Serial/JTAG d’Espressif. L’identification de la puce et la capacité physique de la flash sont vérifiées séparément. [Documentation Espressif](https://docs.espressif.com/projects/esptool/en/latest/esp32c6/esptool/advanced-options.html)
+- Sur le C6 en mode ROM USB Serial/JTAG, le watchdog RTC peut redémarrer la carte pendant la programmation. L’installateur prépare les watchdogs volatils RTC et SWD avant de lancer le programme de flash en RAM, selon la séquence d’Espressif. Les registres sont ceux du C6. Une session qui réutilise un programme de flash déjà actif saute cette étape. [Séquence de connexion commune](https://github.com/espressif/esptool/blob/v5.2.0/esptool/targets/esp32c3.py) · [Adresses pour l’ESP32-C6](https://github.com/espressif/esptool/blob/v5.2.0/esptool/targets/esp32c6.py)
+
+## Vérification de l’installateur
+
+Avec Node.js 20 ou ultérieur et Chrome installé sur le PC, exécutez `npm ci` puis `npm test` depuis `installer/tests`. Pour utiliser Edge, renseignez `CHROME_CHANNEL=msedge` dans l’environnement. Les essais chargent le vrai bundle et vérifient les empreintes des quatre binaires livrés. Les opérations sur un port série utilisent une carte simulée dans le navigateur de test.

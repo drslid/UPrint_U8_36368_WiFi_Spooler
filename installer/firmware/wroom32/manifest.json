@@ -1,0 +1,25 @@
+{
+  "chip": "ESP32",
+  "parts": [
+    {
+      "offset": 4096,
+      "path": "firmware/wroom32/U8Spooler.ino.bootloader.bin",
+      "sha256": "a227e3ab93f15f1155efb3144810cc06ff7a259e9bc9b4542417afcc6c238214"
+    },
+    {
+      "offset": 32768,
+      "path": "firmware/wroom32/U8Spooler.ino.partitions.bin",
+      "sha256": "6a88d59601a83a16a19a08114b59d338324b8dec267d8b43e5d61ad56ec92102"
+    },
+    {
+      "offset": 57344,
+      "path": "firmware/wroom32/boot_app0.bin",
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    {
+      "offset": 65536,
+      "path": "firmware/wroom32/U8Spooler.ino.bin",
+      "sha256": "a95ddaa7aa61b9982105640535252eab8dfc2b46938609b77b945176fb55610d"
+    }
+  ]
+}

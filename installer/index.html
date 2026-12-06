@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Transformez votre imprimante Bluetooth UPrint U8 en imprimante Wi-Fi avec un ESP32. Installez la passerelle, puis imprimez depuis iPhone avec AirPrint, Windows ou Android." />
+    <title>UPrint U8 en Wi-Fi avec ESP32 · Installateur pour AirPrint, Windows et Android</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script src="assets/language.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style="position: absolute"
+    >
+      <defs>
+        <symbol id="chip" viewBox="0 0 24 24">
+          <rect x="5" y="5" width="14" height="14" rx="3" />
+          <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z" />
+        </symbol>
+        <symbol id="usb" viewBox="0 0 24 24">
+          <path d="M12 19V4m-3 3 3-4 3 4m-3 8-5-3V9m5 3 5-3V6" />
+          <circle cx="7" cy="8" r="1" />
+          <circle cx="12" cy="20" r="2" />
+          <path d="M16 4h2v2h-2z" />
+        </symbol>
+        <symbol id="wifi" viewBox="0 0 24 24">
+          <path d="M2 8a16 16 0 0 1 20 0M5 11a11 11 0 0 1 14 0m-11 3a6 6 0 0 1 8 0m-5 3a2 2 0 0 1 2 0" />
+          <circle cx="12" cy="20" r=".7" />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="shell mast">
+      <div class="brand">
+        <span class="mark"
+          ><svg><use href="#chip" /></svg
+        ></span>
+        <div><strong>UPrint U8</strong><small>Passerelle Wi-Fi</small></div>
+      </div>
+      <nav class="mast-links" aria-label="Guides de l’installateur">
+        <a href="#branchement">Schéma de branchement</a>
+        <a href="#help">Aide</a>
+        <select id="language" aria-label="Langue"></select>
+      </nav>
+    </header>
+    <main class="shell">
+      <div class="hero">
+        <div>
+          <h1>La UPrint U8<br /> en Wi-Fi</h1>
+          <p data-board="c6">
+            Transformez votre imprimante Bluetooth UPrint U8 en imprimante Wi-Fi avec une NanoESP32-C6.
+            La carte reçoit les pages de votre iPhone via AirPrint, de Windows ou d’Android, puis les transmet à la U8 par Bluetooth.
+          </p>
+          <p data-board="wroom32" hidden>Transformez votre imprimante Bluetooth UPrint U8 en imprimante Wi-Fi avec un ESP32-WROOM-32. La carte reçoit les pages de votre iPhone via AirPrint, de Windows ou d’Android, puis les transmet à la U8 par Bluetooth.</p>
+          <p class="require">Ouvrez cet installateur dans <strong>Chrome ou Edge sur ordinateur.</strong></p>
+        </div>
+        <div class="hardware">
+          <figure class="product" data-board="c6">
+            <img src="assets/nanoesp32-c6.webp" alt="Carte NanoESP32-C6 avec ses deux connecteurs USB-C" width="260" height="150" />
+            <figcaption>
+              <strong>NanoESP32-C6</strong>
+              <span>Carte Wi-Fi · 16&nbsp;Mo</span>
+              <small>WROOM-1-N16</small>
+            </figcaption>
+          </figure>
+          <figure class="product" data-board="wroom32" hidden>
+            <img data-src="assets/esp32-wroom32.svg" width="260" height="150" alt="Carte ESP32-WROOM-32 à 30 broches avec un port USB et les boutons EN et BOOT" />
+            <figcaption><strong>ESP32-WROOM-32</strong><span>Carte Wi-Fi · 4 Mo</span><small>DevKit · CH340</small></figcaption>
+          </figure>
+          <figure class="product printer">
+            <img src="assets/uprint-u8.webp" alt="UPrint U8 blanche avec une feuille dans la fente d’impression" width="450" height="336" />
+            <figcaption>
+              <strong>UPrint U8</strong>
+              <span>Imprimante thermique A4 blanche</span>
+              <small>Réf. fabricant <b>36368</b><br />EAN <b>3584770741655</b></small>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+      <label id="board-settings" hidden>Votre carte ESP32
+        <select id="board-profile"><option value="c6">NanoESP32-C6 · 16 Mo</option><option value="wroom32">ESP32-WROOM-32 · 4 Mo · CH340</option></select>
+      </label>
+      <nav class="tabs" role="tablist" aria-label="Étapes de l’installation">
+        <button id="flash-tab" role="tab" aria-selected="true" aria-controls="flash-panel">
+          <span class="icon-box"
+            ><svg><use href="#chip" /></svg></span
+          ><span><b>1. Installer le firmware</b><small data-board="c6">Programmer l’ESP32-C6</small><small data-board="wroom32" hidden>Programmer l’ESP32-WROOM-32</small></span>
+        </button>
+        <button id="wifi-tab" role="tab" aria-selected="false" aria-controls="wifi-panel" tabindex="-1">
+          <span class="icon-box"
+            ><svg><use href="#wifi" /></svg></span
+          ><span><b>2. Configurer le Wi-Fi</b><small>Connecter la carte au réseau</small></span>
+        </button>
+      </nav>
+      <div id="unsupported" class="notice warning" role="status" hidden>
+        Web Serial est indisponible. Sur le PC, ouvrez le lanceur local du dépôt dans Chrome ou Edge pour
+        accéder au port USB.
+      </div>
+      <section class="card" id="flash-panel" role="tabpanel" aria-labelledby="flash-tab">
+        <div class="panel-top">
+          <span class="mark small"
+            ><svg><use href="#usb" /></svg></span
+          ><span class="tag" data-board="c6">ESP32-C6 · 16 Mo</span><span class="tag" data-board="wroom32" hidden>ESP32-WROOM-32 · 4 Mo · CH340</span>
+        </div>
+        <h2>Programmer la carte par USB</h2>
+        <div class="instructions" data-board="c6">
+          <div>
+            <ol>
+              <li>
+                Reliez le PC au port USB-C marqué <strong>ESP32C6</strong> sur la carte illustrée, ou
+                <strong>MCU USB</strong> sur la variante Elecrow, avec un câble de données.
+              </li>
+              <li>
+                Pour passer en mode flash, maintenez le petit bouton <strong>BOOT</strong> enfoncé.
+                Appuyez puis relâchez le bouton de réinitialisation (<strong>RST</strong> ou <strong>REST</strong>).
+                Relâchez ensuite <strong>BOOT</strong>.
+              </li>
+              <li>
+                Cliquez sur <strong>Choisir le port USB</strong> et sélectionnez la carte. Une fois la carte
+                identifiée, cliquez sur <strong>Installer le firmware</strong> et confirmez l’écriture.
+              </li>
+            </ol>
+          </div>
+          <figure class="guide">
+            <div class="board">
+              <div class="board-photo">
+                <img
+                  src="assets/ports-usb.webp"
+                  width="660"
+                  height="341"
+                  alt="Gros plan du bas de la carte MuseLab, prises USB en bas. Le bouton BOOT est à gauche, RST à droite. Le port USB natif ESP32C6 se trouve sous RST."
+                />
+                <span class="button-ring boot" aria-hidden="true"></span>
+                <span class="button-ring reset" aria-hidden="true"></span>
+                <span class="port-ring" aria-hidden="true"></span>
+              </div>
+              <span class="callout boot" aria-hidden="true"><b>BOOT</b></span>
+              <span class="callout reset" aria-hidden="true"><b>RST</b></span>
+              <span class="callout usb" aria-hidden="true"><b>USB natif</b></span>
+            </div>
+            <figcaption>
+              <strong>MuseLab · prises USB en bas</strong>
+              <p>Sur l’Elecrow, dans ce sens, <b>REST</b> (réinitialisation) est à gauche et <b>BOOT</b> à droite.</p>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="instructions" data-board="wroom32" hidden>
+          <ol>
+            <li>Reliez l’unique port USB de la carte au PC avec un câble de données. Le pont USB-série CH340 sert à la programmation et à la configuration Wi-Fi.</li>
+            <li>Pour passer en mode flash, maintenez <strong>BOOT</strong>, appuyez brièvement sur <strong>EN</strong> (ou <strong>RST</strong>), puis relâchez BOOT.</li>
+            <li>Cliquez sur <strong>Choisir le port USB</strong> et sélectionnez la carte. Une fois la carte identifiée, cliquez sur <strong>Installer le firmware</strong> et confirmez l’écriture.</li>
+          </ol>
+          <figure class="guide"><img data-src="assets/esp32-wroom32.svg" width="320" height="220" alt="Port USB vers le bas, bouton EN à gauche et BOOT à droite" />
+            <figcaption>DevKit à 30 broches · port USB en bas</figcaption></figure>
+        </div>
+        <div class="actions">
+          <button id="pick-flash" class="primary">Choisir le port USB</button
+          ><button id="install" disabled>Installer le firmware</button
+          ><button id="release" class="link" hidden>Libérer le port</button>
+        </div>
+        <p id="flash-status" class="notice" role="status">Prêt à identifier la carte.</p>
+        <progress id="progress" max="100" aria-label="Progression du flash" hidden></progress>
+        <button class="primary" id="next" hidden>Continuer vers le Wi-Fi</button>
+      </section>
+      <section class="card wifi" id="wifi-panel" role="tabpanel" aria-labelledby="wifi-tab" hidden>
+        <div class="panel-top">
+          <span class="mark small"
+            ><svg><use href="#wifi" /></svg></span
+          ><span class="tag">Wi-Fi 2,4 GHz</span>
+        </div>
+        <h2>Connecter la carte au réseau</h2>
+        <p>
+          Après un flash, <strong>débranchez puis rebranchez la carte</strong> au PC sur la même prise USB-C,
+          sans appuyer sur BOOT. Choisissez ensuite son port USB.
+          Si le firmware était déjà installé, branchez simplement la carte pour commencer ici.
+        </p>
+        <div class="actions">
+          <button class="primary" id="pick-wifi">Choisir le port USB</button>
+          <button id="read-wifi" hidden>Relire l’état</button>
+        </div>
+        <p class="notice" id="wifi-status" role="status">Choisissez une carte pour lire sa configuration.</p>
+        <div class="after-wifi">
+          <a id="open" class="action-link" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le suivi</a>
+          <a href="#branchement">Voir le schéma de branchement</a>
+        </div>
+        <details id="network-settings" hidden>
+          <summary>Configurer le réseau ou changer sa clé</summary>
+          <form id="network" autocomplete="off">
+            <div class="fields">
+              <label>Nom du réseau Wi-Fi (SSID)
+                <input id="ssid" type="text" autocomplete="off" spellcheck="false" required />
+              </label>
+              <label>Mot de passe Wi-Fi
+                <input id="password" type="password" autocomplete="off" spellcheck="false" />
+              </label>
+            </div>
+            <p class="hint">La carte conserve sa clé en mémoire. Pour enregistrer un réseau protégé,
+              saisissez sa clé, même si le nom du réseau est déjà rempli.
+              Laissez le champ vide uniquement pour un réseau ouvert.</p>
+            <button id="save" type="submit" disabled>Enregistrer le Wi-Fi</button>
+          </form>
+        </details>
+      </section>
+      <section class="card wiring" id="branchement" aria-labelledby="wiring-title">
+        <h2 id="wiring-title">Branchement après la configuration Wi-Fi</h2>
+        <p>Notez l’adresse IP de la carte, puis débranchez-la du PC. Alimentez la carte et la U8 séparément.</p>
+        <picture class="wiring-drawing" data-board="c6">
+          <source media="(max-width: 700px)" srcset="assets/branchement.svg#mobile" width="320" height="327" />
+          <img src="assets/branchement.svg" width="880" height="290"
+            alt="Alimentation USB 5 V vers la prise CH343 du C6. Le trait pointillé relie le C6 à la UPrint U8 en Bluetooth BLE. La U8 utilise sa batterie ou son propre chargeur." />
+        </picture>
+        <picture class="wiring-drawing" data-board="wroom32" hidden>
+          <source media="(max-width: 700px)" data-srcset="assets/branchement-wroom32.svg#mobile" width="320" height="327" />
+          <img data-src="assets/branchement-wroom32.svg" width="880" height="290" alt="Le chargeur USB alimente la carte ESP32-WROOM-32. L’imprimante U8 reçoit les données par Bluetooth et utilise sa propre alimentation." />
+        </picture>
+        <ol class="wiring-steps" data-board="c6">
+          <li>Branchez une <strong>alimentation USB 5 V</strong> au C6. Sur la carte MuseLab illustrée, utilisez la prise <strong>CH343</strong> à gauche, antenne en haut.</li>
+          <li>Allumez la <strong>UPrint U8</strong> à proximité. Elle utilise sa batterie ou son propre chargeur USB. La carte et l’imprimante communiquent par <strong>Bluetooth BLE</strong>.</li>
+          <li>Depuis le même Wi-Fi, ouvrez l’adresse IP du C6. Si plusieurs U8 sont visibles, choisissez le nom exact de la vôtre dans <strong>Choisir la U8</strong>.</li>
+        </ol>
+        <ol class="wiring-steps" data-board="wroom32" hidden>
+          <li>Alimentez la carte par son unique port USB avec une source 5 V.</li>
+          <li>Allumez la U8 à proximité. Elle utilise sa batterie ou son propre chargeur et reçoit les pages par Bluetooth.</li>
+          <li>Depuis le même Wi-Fi, ouvrez l’adresse de la carte pour suivre la file d’attente.</li>
+        </ol>
+        <p><a href="assets/boitiers-uprint-u8.zip" download>Télécharger les boîtiers imprimables et leurs fichiers source</a></p>
+      </section>
+      <section class="card gallery" aria-labelledby="gallery-title">
+        <h2 id="gallery-title">Le suivi depuis un téléphone ou un PC</h2>
+        <p>Après la configuration, ouvrez l’adresse de la carte sur votre Wi-Fi. Ces captures montrent le suivi avec une file d’exemple.</p>
+        <div class="gallery-images">
+          <figure><a id="queue-example" href="assets/dashboard-queue-fr.webp" target="_blank" rel="noopener">
+            <img id="queue-screen" src="assets/dashboard-queue-fr.webp" width="640" height="470" loading="lazy" alt="Capture du suivi avec une réception en cours et un document en attente" /></a>
+            <figcaption>Réception et file d’attente</figcaption></figure>
+          <figure><a id="photo-example" href="assets/dashboard-photo-fr.webp" target="_blank" rel="noopener">
+            <img id="photo-screen" src="assets/dashboard-photo-fr.webp" width="640" height="470" loading="lazy" alt="Capture des réglages de niveaux, de l’aperçu A4 et de la loupe" /></a>
+            <figcaption>Photo, niveaux et aperçu avant l’envoi</figcaption></figure>
+        </div>
+      </section>
+      <section class="card support" id="help">
+        <h2>Aide au branchement</h2>
+        <details>
+          <summary>Comment trouver la U8 dans le menu Imprimer de mon appareil ?</summary>
+          <p>Connectez l’appareil au même réseau que la carte. Sous Windows 11, ouvrez <strong>Paramètres → Bluetooth et appareils → Imprimantes et scanners → Ajouter un appareil</strong>.
+            Sur iPhone, ouvrez <strong>Partager → Imprimer → Imprimante</strong>. Sur Android, ouvrez <strong>Imprimer → Toutes les imprimantes</strong> avec le service d’impression par défaut activé.
+            Cherchez <strong>UPrint U8</strong>, parfois suivi d’un tiret et de six caractères. Le suivi affiche les travaux reçus et leur état d’envoi vers la U8.</p>
+        </details>
+        <details>
+          <summary>Comment imprimer une photo depuis l’iPhone ?</summary>
+          <p>Connectez l’iPhone au Wi-Fi de la carte. Dans <strong>Photos</strong>, choisissez <strong>Partager → Imprimer → Imprimante → UPrint U8</strong>. Pour imposer le rendu Photo, ouvrez le suivi dans Safari et cochez <strong>Qualité d’impression → Toujours utiliser le mode Photo</strong> avant l’envoi.</p>
+          <p data-board="c6">Avec le stockage étendu, le C6 reçoit jusqu’à <strong>128 Mio par document</strong> envoyé par AirPrint. Il convertit les pages en noir et blanc à la réception. Le travail conservé peut occuper jusqu’à <strong>11 Mio</strong> sur la carte, selon l’espace disponible. Les deux tailles figurent dans <strong>File d’attente</strong>.</p>
+          <p data-board="wroom32" hidden>L’ESP32-WROOM-32 peut recevoir <strong>128 Mio</strong> par document réseau. La page est convertie en noir et blanc à 203 ppp. Le document conservé est limité à <strong>1 Mio</strong>, selon l’espace disponible. Les deux tailles figurent dans <strong>File d’attente</strong>.</p>
+          <p>Pour ajuster une seule image, ouvrez le suivi dans <strong>Safari</strong>, puis <strong>Imprimer une photo</strong>. Choisissez la photo, vérifiez les niveaux et l’aperçu, puis touchez <strong>Mettre la photo en file</strong>. Le téléphone envoie une page A4 de 496 Kio environ.</p>
+        </details>
+        <details>
+          <summary>Comment imprimer un PDF ?</summary>
+          <p>Ouvrez le PDF dans votre application, choisissez <strong>Imprimer</strong>, puis <strong>UPrint U8</strong> et le papier <strong>A4</strong>. Le système prépare les pages en URF ou PWG Raster. Les anciens PDF déjà stockés restent visibles dans le suivi. Tout nouveau dépôt direct au format PDF est refusé.</p>
+          <p>Le dépôt manuel du suivi est réservé aux commandes U8 déjà préparées (<code>.raw</code>, <code>.prn</code> ou <code>.bin</code>), limitées à <strong>1 Mio</strong> par fichier. Le C6 les transmet telles quelles.</p>
+        </details>
+        <details data-board="c6">
+          <summary>Quand faut-il reflasher le C6 ?</summary>
+          <p>Si votre C6 limite les documents reçus par le réseau à 1 ou 11 Mio, ouvrez <strong>1. Installer le firmware</strong> pour activer la réception des grands documents. Quand l’installateur reconnaît l’ancienne table à une seule partition de données LittleFS, il ajoute une seconde partition de 12 Mio dans la mémoire libre. Il conserve votre réseau Wi-Fi et votre file. Si la carte utilise un autre partitionnement, l’installateur vous avertit des conséquences avant l’écriture.</p>
+          <p>Au message <strong>Installation vérifiée</strong>, débranchez puis rebranchez la carte, BOOT relâché.</p>
+        </details>
+        <details>
+          <summary>Comment alimenter la U8 pendant l’utilisation ?</summary>
+          <p>
+            Utilisez la batterie de l’imprimante ou branchez son chargeur sur son port USB-C. La carte ESP32 dispose de sa propre alimentation et envoie les pages par Bluetooth.
+          </p>
+        </details>
+        <details>
+          <summary>Le port de la carte ne s’affiche pas</summary>
+          <p data-board="c6">
+            Débranchez puis rebranchez un câble USB de données sur le connecteur <strong>ESP32C6</strong> ou
+            <strong>MCU USB</strong>. L’autre connecteur, marqué <strong>CH343</strong> sur la carte
+            illustrée, utilise le pont USB-UART. Fermez le moniteur série ou toute autre application qui
+            occupe le port.
+          </p>
+          <p data-board="wroom32" hidden>Branchez un câble USB de données sur le port de la carte. Vérifiez que le pont CH340 apparaît comme port série dans le système et fermez toute application qui utilise ce port.</p>
+        </details>
+        <details>
+          <summary>L’identification ou l’écriture a échoué</summary>
+          <p data-board="c6">
+            Pour entrer manuellement en mode de programmation, maintenez <strong>BOOT</strong>, appuyez
+            brièvement sur <strong>RST</strong> (ou <strong>REST</strong>), puis relâchez BOOT. Reprenez à
+            <strong>Choisir le port USB</strong>. Si le câble s’est débranché pendant l’écriture, réinstallez
+            les quatre segments.
+          </p>
+          <p data-board="wroom32" hidden>Maintenez <strong>BOOT</strong>, appuyez puis relâchez <strong>EN</strong> ou <strong>RST</strong>, puis relâchez BOOT. Reprenez à <strong>Choisir le port USB</strong>.</p>
+        </details>
+        <details>
+          <summary>La carte est programmée mais le Wi-Fi ne répond pas</summary>
+          <p>
+            Une fois l’installation vérifiée, débranchez puis rebranchez la carte, bouton <strong>BOOT</strong> relâché. Ouvrez
+            <strong>2. Configurer le Wi-Fi</strong> et choisissez de nouveau le port USB. Vérifiez le nom du
+            réseau 2,4 GHz et sa clé, en respectant les majuscules. Ouvrez l’adresse confirmée depuis un
+            appareil du même réseau.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer class="shell">UPrint U8 · Passerelle Wi-Fi</footer>
+    <dialog id="confirm">
+      <h2>Installer le firmware sur la carte ?</h2>
+      <p data-board="c6">
+        Les quatre segments vérifiés remplacent le programme de cette NanoESP32-C6. Gardez le câble USB
+        branché jusqu’à la fin de la vérification.
+      </p>
+      <p data-board="wroom32" hidden>Les quatre segments vérifiés remplacent le programme de cette carte ESP32-WROOM-32. Gardez le câble USB branché jusqu’à la fin de la vérification.</p>
+      <p id="data-message"></p>
+      <label class="migration" id="migration" hidden
+        ><input id="agree" type="checkbox" />J’accepte le remplacement du partitionnement existant et la perte
+        d’accès possible aux anciennes données.</label
+      >
+      <div class="actions">
+        <button id="cancel" autofocus>Annuler</button
+        ><button class="primary" id="confirm-write">Confirmer l’installation</button>
+      </div>
+    </dialog>
+  </body>
+</html>

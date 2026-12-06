@@ -1,0 +1,113 @@
+# Lecture et validation sans création de travail, y compris si la file est pleine.
+{
+  NAME "Profil de réception IPP 2.0"
+  VERSION 2.0
+  OPERATION Get-Printer-Attributes
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  STATUS successful-ok
+  EXPECT printer-name OF-TYPE name WITH-VALUE "UPrint U8"
+  EXPECT printer-state OF-TYPE enum
+  EXPECT printer-is-accepting-jobs OF-TYPE boolean
+  EXPECT printer-uri-supported OF-TYPE uri
+  EXPECT ipp-versions-supported WITH-VALUE "2.0"
+  EXPECT document-format-supported WITH-VALUE "image/urf"
+  EXPECT document-format-supported WITH-VALUE "image/pwg-raster"
+  EXPECT printer-resolution-supported OF-TYPE resolution WITH-VALUE 300dpi
+  EXPECT pwg-raster-document-resolution-supported OF-TYPE resolution WITH-VALUE 203dpi
+  EXPECT pwg-raster-document-resolution-supported OF-TYPE resolution WITH-VALUE 600dpi
+  EXPECT pwg-raster-document-type-supported WITH-VALUE sgray_8
+  EXPECT pwg-raster-document-type-supported WITH-VALUE black_1
+  EXPECT printer-resolution-default OF-TYPE resolution WITH-VALUE 300dpi
+  EXPECT print-quality-supported OF-TYPE enum WITH-VALUE 4
+  EXPECT print-quality-supported OF-TYPE enum WITH-VALUE 5
+  EXPECT urf-supported WITH-VALUE "RS300"
+  EXPECT urf-supported WITH-VALUE "PQ4-5"
+  EXPECT media-default WITH-VALUE iso_a4_210x297mm
+  EXPECT media-size-supported OF-TYPE collection
+  EXPECT print-color-mode-default WITH-VALUE monochrome
+  EXPECT pages-per-minute OF-TYPE integer WITH-VALUE 0
+  EXPECT output-bin-default WITH-VALUE auto
+  EXPECT output-bin-supported WITH-VALUE auto
+}
+{
+  NAME "Validation du profil Photo en Apple Raster 600 ppp"
+  VERSION 2.0
+  OPERATION Validate-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR mimeMediaType document-format image/urf
+  ATTR boolean ipp-attribute-fidelity true
+  GROUP job-attributes-tag
+  ATTR resolution printer-resolution 600dpi
+  ATTR enum print-quality 5
+  STATUS successful-ok
+  STATUS server-error-not-accepting-jobs
+  EXPECT !job-id
+}
+{
+  NAME "Validation du profil PWG 203 ppp"
+  VERSION 1.1
+  OPERATION Validate-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR mimeMediaType document-format image/pwg-raster
+  ATTR boolean ipp-attribute-fidelity true
+  GROUP job-attributes-tag
+  ATTR resolution printer-resolution 203dpi
+  ATTR enum print-quality 4
+  STATUS successful-ok
+  STATUS server-error-not-accepting-jobs
+  EXPECT !job-id
+}
+{
+  NAME "Lecture des travaux en attente"
+  VERSION 2.0
+  OPERATION Get-Jobs
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR keyword which-jobs not-completed
+  ATTR keyword requested-attributes job-id,job-state,job-state-reasons
+  STATUS successful-ok
+  EXPECT ?job-state OF-TYPE enum
+}
+{
+  NAME "Validation du profil PWG Raster"
+  VERSION 2.0
+  OPERATION Validate-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR mimeMediaType document-format image/pwg-raster
+  ATTR boolean ipp-attribute-fidelity true
+  GROUP job-attributes-tag
+  ATTR keyword media iso_a4_210x297mm
+  ATTR keyword sides one-sided
+  ATTR keyword print-color-mode monochrome
+  ATTR keyword output-bin auto
+  ATTR resolution printer-resolution 300dpi
+  STATUS successful-ok
+  STATUS server-error-not-accepting-jobs
+  EXPECT !job-id
+}
+{
+  NAME "Format non pris en charge"
+  VERSION 1.1
+  OPERATION Validate-Job
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language fr
+  ATTR uri printer-uri $uri
+  ATTR mimeMediaType document-format application/pdf
+  STATUS client-error-document-format-not-supported
+  EXPECT !job-id
+}

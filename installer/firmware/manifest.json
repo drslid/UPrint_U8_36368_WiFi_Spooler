@@ -1,0 +1,25 @@
+{
+  "chip": "ESP32-C6",
+  "parts": [
+    {
+      "offset": 0,
+      "path": "firmware/U8Spooler.ino.bootloader.bin",
+      "sha256": "1c90f38d56111bbee538fdfd11c2e678775f5d71654c8136c1a11dc74b5cc92e"
+    },
+    {
+      "offset": 32768,
+      "path": "firmware/U8Spooler.ino.partitions.bin",
+      "sha256": "f53a72a8108625c8c4f7877734435fa39989d05de79119874fceac1dcd8c2bc9"
+    },
+    {
+      "offset": 57344,
+      "path": "firmware/boot_app0.bin",
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    {
+      "offset": 65536,
+      "path": "firmware/U8Spooler.ino.bin",
+      "sha256": "974be7034a6cfb702408ac3f872d6e4933493e4ecd1903dd0642978d0e5d2f77"
+    }
+  ]
+}

@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f3">
+  <meta name="description" content="Suivez les impressions Wi-Fi de votre UPrint U8 Bluetooth avec la passerelle ESP32. Imprimez depuis iPhone avec AirPrint, Windows ou Android et préparez vos photos A4.">
+  <title>UPrint U8 · Suivi des impressions Wi-Fi sur ESP32</title>
+  <script src="assets/language.js"></script>
+  <style>
+    @font-face { font-family: 'Instrument Sans'; src: url('assets/instrument-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+    :root {
+      color-scheme: light; --ink: #203e40; --muted: #586c6c; --green: #176e67; --line: #dce5e1;
+      font: 16px/1.5 'Instrument Sans', Arial, sans-serif; color: var(--ink); background: #f5f7f3;
+    }
+    * { box-sizing: border-box; }
+    body { max-width: 1000px; margin: auto; padding: 0 clamp(16px, 4vw, 36px) 36px; }
+    header, .row, .job { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    header { min-height: 76px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .identity { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 0; }
+    .identity img { width: clamp(90px,18vw,165px); height: auto; mix-blend-mode: multiply; }
+    .brand small, .muted, dt { color: var(--muted); }
+    .brand strong, .brand small { display: block; line-height: 1.25; }
+    .pill { font-size: .79rem; padding: 5px 10px; border-radius: 20px; background: #f6ecd7; color: #735318; }
+    .pill.live { background: #e6f3ed; color: #176e67; }
+    .mast-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+    #language { border: 1px solid var(--line); background: white; color: var(--ink); font: inherit; font-size: .85rem; border-radius: 8px; padding: 5px 6px; min-height: 36px; }
+    h1 { font-size: clamp(1.7rem,4vw,2.7rem); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 7px; }
+    h2 { font-size: 1.35rem; letter-spacing: -.03em; margin: 0 0 12px; }
+    p, dl, dd, ul { margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 20px 0 16px; }
+    .stats div { background: #e6f3ed; padding: 12px 15px; border-radius: 12px; }
+    .stats div:nth-child(2) { background: #edf4fa; }
+    .stats div:last-child { background: #fcf0e5; }
+    .ipp { overflow-wrap: anywhere; }
+    #ipp-uri { user-select: all; }
+    dt { font-size: .76rem; } dd { font-weight: 700; overflow-wrap: anywhere; }
+    .card { margin: 14px 0; background: white; border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: 16px; padding: clamp(16px,3vw,24px); }
+    .upload { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    button, input { font: inherit; }
+    .target { margin: 0 0 16px; }
+    .target summary { cursor: pointer; color: var(--green); font-weight: 650; }
+    .target form { margin-top: 8px; }
+    .target label { display: block; }
+    .target .upload { margin-top: 5px; }
+    .target input { border: 1px solid #91a5a0; border-radius: 8px; padding: 8px 10px; min-height: 42px; max-width: 100%; }
+    .settings { margin: 0 0 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .settings summary { padding: 10px 0; cursor: pointer; color: var(--green); font-weight: 650; }
+    .settings[open] { padding-bottom: 14px; }
+    .settings p, .settings dd, .device-list { overflow-wrap: anywhere; }
+    .settings a { color: var(--green); }
+    .settings .row { flex-wrap: wrap; margin-bottom: 8px; }
+    .net-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; margin: 6px 0 14px; }
+    .net-facts div { min-width: 0; }
+    .wifi-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: 8px 12px; }
+    .wifi-fields label { display: block; font-size: .9rem; }
+    .wifi-fields input, .wifi-fields select { width: 100%; min-width: 0; border: 1px solid #91a5a0; border-radius: 8px; min-height: 42px; padding: 6px 8px; color: var(--ink); background: white; font: inherit; }
+    .photo-choice { display: flex; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; font-weight: 650; }
+    .photo-choice input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--green); flex: none; }
+    #photo-panel { border-left: 3px solid var(--green); }
+    #photo-panel .wifi-fields { margin: 10px 0; }
+    #photo-panel input[type=file] { padding: 4px; }
+    #photo-levels { border: 0; margin: 14px 0; padding: 0; min-width: 0; }
+    #photo-levels legend { font-weight: 650; }
+    .level-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 8px 18px; margin: 8px 0; }
+    .level-grid label { display: block; font-size: .9rem; }
+    .level-grid output { float: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .level-grid input { display: block; width: 100%; height: 40px; margin: 0; accent-color: var(--green); }
+    .level-grid small { display: block; color: var(--muted); }
+    #photo-preview { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin: 12px 0; }
+    #photo-preview[aria-busy=true] canvas { opacity: .6; }
+    #photo-paper { position: relative; overflow: hidden; padding: 0; border-radius: 0; border: 1px solid var(--line); cursor: zoom-in; }
+    #photo-focus { position: absolute; pointer-events: none; border: 2px solid #176e67; box-shadow: 0 0 0 1px white; }
+    #photo-sheet { height: 210px; width: auto; display: block; }
+    #photo-detail { display: block; margin: 8px 0; border: 1px solid var(--line); image-rendering: pixelated; }
+    #photo-zoom-help { max-width: 30ch; font-size: .85rem; }
+    #quality-default-settings { margin: 8px 0; }
+    #wifi-help, #wifi-result, #wifi-recovery { margin: 8px 0; }
+    #wifi-result:empty, #wifi-request:empty, #wifi-validation:empty, #ble-feedback:empty { display: none; }
+    .device-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+    .device-list strong { margin-right: 8px; }
+    .device-list small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #progress { margin: 6px 0; color: var(--green); font-variant-numeric: tabular-nums; }
+    input[type=file] { min-width: 0; max-width: 100%; color: var(--muted); font-size: .9rem; }
+    button, input::file-selector-button { cursor: pointer; min-height: 42px; padding: 8px 14px; background: white; color: var(--green); border: 1px solid var(--line); border-radius: 9px; font-weight: 650; }
+    .primary { color: white; background: var(--green); }
+    button:disabled { opacity: .46; cursor: default; }
+    :focus-visible { outline: 3px solid #65a99e; outline-offset: 3px; }
+    ul { list-style: none; padding: 0; }
+    .queue-head, .job-actions, .preview-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .queue-head { justify-content: space-between; margin-bottom: 8px; }
+    .queue-head h2, dialog h2 { margin: 0; }
+    #queue-state { margin: 8px 0; font-weight: 650; overflow-wrap: anywhere; }
+    .job { flex-wrap: wrap; border-top: 1px solid var(--line); padding: 12px 0; }
+    .job-info { flex: 1 1 250px; min-width: 0; }
+    .job-info strong, .job-info small { display: block; }
+    .job-info small { color: var(--muted); }
+    .job-hint { margin-top: 4px; font-size: .9rem; }
+    .stop { border-color: #b46351; color: #843d32; }
+    .job strong, #logs li { overflow-wrap: anywhere; }
+    #diagnostic a { color: var(--green); }
+    #diagnostic p { margin-bottom: 10px; }
+    dialog { width: min(94vw, 680px); max-height: 92vh; padding: 18px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); }
+    dialog::backdrop { background: rgb(18 38 40 / .54); }
+    dialog h2 { overflow-wrap: anywhere; min-width: 0; font-size: 1.15rem; }
+    .preview-sheet { display: block; max-width: 100%; max-height: 61vh; width: auto; height: auto; margin: 12px auto; border: 1px solid var(--line); }
+    .preview-nav { justify-content: center; }
+    #preview-message { margin: 12px 0; }
+    #logs { max-height: 14rem; overflow: auto; padding: 10px 12px; border-radius: 9px; background: #f5f8f6; font: .82rem/1.6 Consolas, monospace; }
+    .notice { color: var(--green); margin-top: 8px; }
+    .notice.error { color: #842d24; }
+    [hidden] { display: none !important; }
+    @media(max-width: 570px) { .stats { grid-template-columns: 1fr; gap: 5px; } .stats div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div><strong>UPrint U8</strong><small>Passerelle Wi-Fi</small></div></div>
+    <div class="mast-tools"><span id="live" class="pill" role="status">Connexion…</span>
+      <select id="language" aria-label="Langue"></select></div>
+  </header>
+  <main>
+    <div class="identity">
+      <div>
+        <h1>Suivi de la UPrint U8</h1>
+        <p>Imprimante thermique A4 blanche</p>
+        <p class="muted">Réf. fabricant <strong>36368</strong> · EAN 3584770741655</p>
+      </div>
+      <img src="assets/uprint-u8.webp" width="450" height="336" alt="Imprimante thermique portable UPrint U8 blanche">
+    </div>
+    <dl class="stats">
+      <div><dt>Wi-Fi de la maison</dt><dd id="ssid">—</dd></div>
+      <div><dt>Adresse du serveur</dt><dd id="ip">—</dd></div>
+      <div><dt>Imprimante Bluetooth</dt><dd id="printer">—</dd></div>
+    </dl>
+    <details class="settings" id="photo-panel">
+      <summary>Imprimer une photo</summary>
+      <p>Choisissez une image dans votre photothèque. Elle sera centrée sur une page A4 portrait et imprimée en noir et blanc à 203 ppp.</p>
+      <div class="wifi-fields">
+        <label>Photo à imprimer<input type="file" id="photo-file" accept="image/*"></label>
+        <label>Rendu de cette photo<select id="photo-mode">
+          <option value="5">Photo · dégradés plus fins</option>
+          <option value="4">Document</option>
+        </select></label>
+      </div>
+      <fieldset id="photo-levels" hidden>
+        <legend>Niveaux de cette photo</legend>
+        <div class="level-grid">
+          <div><label for="photo-gamma">Tons moyens (gamma) <output id="gamma-value" for="photo-gamma">1,00</output></label>
+            <input id="photo-gamma" type="range" min="0.25" max="3" step="0.05" value="1" aria-describedby="gamma-help">
+            <small id="gamma-help">Au-dessus de 1, les ombres s’éclaircissent.</small></div>
+          <div><label for="photo-black">Point noir <output id="black-value" for="photo-black">0</output></label>
+            <input id="photo-black" type="range" min="0" max="254" value="0" aria-describedby="black-help">
+            <small id="black-help">Les tons jusqu’à cette valeur deviennent noirs.</small></div>
+          <div><label for="photo-white">Point blanc <output id="white-value" for="photo-white">255</output></label>
+            <input id="photo-white" type="range" min="1" max="255" value="255" aria-describedby="white-help">
+            <small id="white-help">Les tons à partir de cette valeur deviennent blancs.</small></div>
+        </div>
+        <button type="button" id="photo-reset">Réinitialiser les niveaux</button>
+      </fieldset>
+      <div id="photo-preview" hidden>
+        <button type="button" id="photo-paper" aria-label="Choisir une zone à agrandir sur la page A4" aria-describedby="photo-zoom-help">
+          <canvas id="photo-sheet" width="210" height="297" role="img" aria-label="Cadrage de la photo en noir et blanc sur la page A4"></canvas>
+          <span id="photo-focus" aria-hidden="true" hidden></span>
+        </button>
+        <div><button type="button" id="photo-zoom" aria-expanded="false" aria-controls="photo-detail">Loupe à 100 %</button>
+          <canvas id="photo-detail" width="224" height="160" role="img" aria-label="Détail de la trame à un point par pixel" hidden></canvas>
+          <p id="photo-zoom-help" class="muted" hidden>Touchez la zone à examiner sur la page A4. Au clavier, utilisez les flèches sur la page.</p>
+        </div>
+      </div>
+      <button type="button" class="primary" id="photo-send" disabled>Mettre la photo en file</button>
+      <p class="notice" id="photo-notice" role="status"></p>
+    </details>
+    <details class="target" id="target">
+      <summary>Choisir la U8</summary>
+      <form id="target-form">
+        <label for="target-name">Nom Bluetooth exact de l’imprimante</label>
+        <div class="upload">
+          <input id="target-name" list="candidates" pattern="U8_[0-9A-Fa-f]{4}_LE" maxlength="10" required
+            autocomplete="off" spellcheck="false" placeholder="U8_1A2B_LE" aria-describedby="current-target">
+          <datalist id="candidates"></datalist>
+          <button id="choose" type="submit" disabled>Utiliser cette U8</button>
+        </div>
+        <p class="muted" id="current-target"></p>
+        <p class="notice" id="target-notice" role="status"></p>
+      </form>
+    </details>
+    <details class="settings" id="ble-panel">
+      <summary>Appareils Bluetooth à proximité</summary>
+      <div class="row"><p id="ble-last" class="muted">Lecture du dernier relevé…</p>
+        <button id="ble-scan" type="button" disabled>Rechercher les appareils</button></div>
+      <p id="ble-status" role="status"></p>
+      <p id="ble-feedback" class="notice" role="status"></p>
+      <ul class="device-list" id="ble-devices" aria-label="Appareils Bluetooth détectés"></ul>
+    </details>
+    <details class="settings" id="wifi-panel">
+      <summary>Réglages Wi-Fi de la carte</summary>
+      <dl class="net-facts">
+        <div><dt>Réseau enregistré</dt><dd id="wifi-saved">—</dd></div>
+        <div><dt>Sécurité enregistrée</dt><dd id="wifi-security">—</dd></div>
+        <div><dt>Connexion actuelle</dt><dd id="wifi-current">—</dd></div>
+        <div><dt>Adresse IP actuelle</dt><dd id="wifi-ip">—</dd></div>
+        <div><dt>Canal et signal</dt><dd id="wifi-radio">—</dd></div>
+      </dl>
+      <form id="wifi-form" method="post" autocomplete="off" hidden>
+        <div class="wifi-fields">
+          <label>Nom du réseau (SSID)<input id="wifi-ssid" required spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+          <label>Sécurité du réseau<select id="wifi-mode">
+            <option value="keep">Conserver la clé enregistrée</option>
+            <option value="replace">Saisir une nouvelle clé</option>
+            <option value="open">Réseau ouvert, sans clé</option>
+          </select></label>
+          <label id="wifi-password-field" hidden>Nouvelle clé Wi-Fi<input id="wifi-password" type="password" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <p id="wifi-help" class="muted"></p>
+        <p id="wifi-validation" class="notice error" role="status"></p>
+        <button type="submit" class="primary" id="wifi-save" disabled>Appliquer les réglages Wi-Fi</button>
+      </form>
+      <p id="wifi-request" class="notice" role="status"></p>
+      <p id="wifi-result" class="notice" role="status"></p>
+      <p id="wifi-recovery" class="muted">L’adresse IP peut changer. Rejoignez le même réseau que la carte.
+        <span id="wifi-mdns" hidden>Rouvrez le suivi sur <a id="wifi-local"></a>. </span>
+        L’installateur USB sur ordinateur permet aussi de retrouver l’adresse.</p>
+    </details>
+    <details class="settings" id="quality-panel" hidden>
+      <summary>Qualité d’impression</summary>
+      <label class="photo-choice" id="quality-force-field" hidden>
+        <input type="checkbox" id="quality-force" aria-describedby="quality-help" disabled>
+        Toujours utiliser le mode Photo
+      </label>
+      <div class="wifi-fields" id="quality-default-settings">
+        <label>Rendu par défaut<select id="quality-mode" disabled>
+          <option value="normal">Document</option>
+          <option value="photo">Photo · dégradés plus fins</option>
+        </select></label>
+      </div>
+      <p class="muted" id="quality-help"></p>
+      <p class="muted">La tête thermique imprime en noir et blanc à 203 ppp.</p>
+      <p class="muted">Sur iPhone, ouvrez votre image dans Photos puis choisissez <strong>Partager → Imprimer → Imprimante → UPrint U8</strong>.</p>
+      <p class="notice" id="quality-notice" role="status"></p>
+    </details>
+    <div class="ipp">
+      <p><strong>Adresse IPP</strong> · <span id="ipp-uri">—</span></p>
+      <p class="muted" id="discovery" role="status">Lecture de l’état du service d’impression…</p>
+      <p class="muted" id="reception"></p>
+    </div>
+    <section class="card">
+      <div class="queue-head">
+        <h2>File d’attente</h2>
+        <button id="queue-toggle" type="button" hidden>Mettre en pause</button>
+      </div>
+      <p id="queue-state" role="status" hidden></p>
+      <p class="notice" id="receiving" role="status" hidden></p>
+      <p class="muted" id="detail">Lecture de l’état de la carte…</p>
+      <p id="progress" hidden></p>
+      <ul id="jobs"></ul>
+      <p class="muted" id="empty" hidden>La file est vide.</p>
+      <p class="notice" id="job-notice" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Déposer un travail</h2>
+      <p>Les fichiers déposés ici sont conservés sur la carte.</p>
+      <p class="muted" id="limits">Sélectionnez un flux de commandes U8 produit par un pilote compatible.</p>
+      <div class="upload">
+        <input id="file" type="file" accept=".bin,.raw,.prn" aria-label="Fichier de commandes U8">
+        <button id="submit" class="primary" type="button" disabled>Mettre en file</button>
+      </div>
+      <p class="notice" id="notice" role="status"></p>
+    </section>
+    <section class="card" id="diagnostic">
+      <h2>Journal de diagnostic</h2>
+      <p class="muted">Le journal technique est affiché dans la langue du firmware. Les 32 derniers événements figurent ici. Le téléchargement contient le journal conservé en mémoire.</p>
+      <p class="muted" id="diagnostic-info"></p>
+      <ul id="logs"></ul>
+      <a href="/api/debug/log" download="uprint-u8-diagnostic.txt">Télécharger le journal</a>
+    </section>
+  </main>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <div class="row"><h2 id="preview-title">Aperçu du document</h2><button id="preview-close" type="button" autofocus>Fermer</button></div>
+    <p id="preview-message" role="status"></p>
+    <canvas id="preview-image" class="preview-sheet" role="img" aria-label="Page du document en noir et blanc" hidden></canvas>
+    <p id="preview-busy" class="muted" hidden>Les autres pages seront disponibles après le travail en cours.</p>
+    <div class="preview-nav" id="preview-nav" hidden>
+      <button id="prev-page" type="button">Précédente</button>
+      <span id="preview-position"></span>
+      <button id="next-page" type="button">Suivante</button>
+    </div>
+  </dialog>
+  <script type="module">
+    'use strict';
+    await U8Locale.start();
+    const t = U8Locale.t;
+    const $ = id => document.getElementById(id);
+    const labels = {queued:t('En attente'), held:t('Retenu sur la carte'), 'pending-held':t('Retenu sur la carte'),
+      processing:t('En cours'), sending:t('En cours'), transmitted:t('Transmis · vérifier le papier'), interrupted:t('Interrompu'),
+      unconfirmed:t('Fin de page non confirmée'), reviewed:t('Incident clos'), error:t('En erreur')};
+    const formats = {'application/pdf':'PDF', 'image/urf':'URF', 'image/pwg-raster':'PWG Raster'};
+    let state, online = false, busy = false, lastJobs = '', lastNames = '', wasAmbiguous = false, revision = 0;
+    let inventory, inventoryRead, scanPosting = false;
+    let wifiDirty = false, wifiPosting = false, submittedSsid = null;
+    let preparedPhoto = null, photoSource = null, postingPhoto = false, photoRevision = 0, photoTimer;
+    let photoFocus = {x:.5, y:.5};
+    const bleName = /^U8_[0-9A-Fa-f]{4}_LE$/;
+    function note(value, error = false, id = 'notice') {
+      $(id).textContent = value;
+      $(id).classList.toggle('error', error);
+    }
+    function fileError(file) {
+      if (!file) return t('Choisissez un fichier.');
+      if (!/\.(raw|bin|prn)$/i.test(file.name)) return t('Choisissez un fichier .raw, .bin ou .prn.');
+      if (new TextEncoder().encode(file.name).length > 96) return t('Le nom du fichier dépasse 96 octets.');
+      if (!file.size || file.size > (state?.maxBytes || 1048576)) return t('La taille du fichier est hors limite.');
+      return '';
+    }
+    function controls() {
+      $('language').disabled = !!(busy || postingPhoto || wifiPosting);
+      $('photo-file').disabled = $('photo-mode').disabled = $('photo-levels').disabled = postingPhoto;
+      $('photo-send').disabled = !preparedPhoto || postingPhoto || busy || !online || !state?.storageReady || !state.ipp?.accepting;
+      $('submit').disabled = busy || !online || !state?.storageReady || !!fileError($('file').files[0]);
+      $('choose').disabled = busy || !online || !bleName.test($('target-name').value);
+      $('quality-mode').disabled = busy || !online || !state?.storageReady || typeof state?.ipp?.photoDefault !== 'boolean';
+      $('quality-force').disabled = busy || !online || !state?.storageReady || typeof state?.ipp?.forcePhoto !== 'boolean';
+      $('ble-scan').disabled = !online || scanPosting || !!(state?.printer.activeJob || inventory?.pending || inventory?.scanning);
+      wifiControls();
+      const queue = state?.queue;
+      $('queue-toggle').disabled = busy || !online || !state?.storageReady || !queue ||
+        (queue.manualPause && (!!queue.blockedByJob || queue.stopRequested));
+      for (const btn of $('jobs').querySelectorAll('button'))
+        btn.disabled = busy || !online || !state?.storageReady || !!btn.dataset.pending;
+      if ($('preview').open) previewNav(!!previewRequest);
+    }
+    function row(tag, text) {
+      const node = document.createElement(tag); node.textContent = text; return node;
+    }
+    function fileSize(bytes) {
+      if (bytes < 1024) return bytes + t(' octets');
+      const mib = bytes >= 1024 * 1024;
+      return (bytes / (mib ? 1024 * 1024 : 1024)).toLocaleString(document.documentElement.lang, {maximumFractionDigits:2}) + (mib ? t(' Mio') : t(' Kio'));
+    }
+
+    const scanLabels = {requested:t('Recherche demandée.'),scanning:t('Recherche Bluetooth en cours…'),
+      preempted:t('Recherche interrompue pour rendre la liaison disponible.'),failed:t('La recherche Bluetooth a échoué.')};
+    function showDevices(data) {
+      inventory = data;
+      const age = Number.isFinite(data.ageMs) ? Math.max(0, Math.floor(data.ageMs / 1000)) : null;
+      const when = age === null ? t('Aucun relevé terminé.') : age < 60 ? t('Dernier relevé il y a ') + age + ' s.'
+        : t('Dernier relevé il y a ') + Math.floor(age / 60) + ' min.';
+      const count = data.devices.length;
+      $('ble-last').textContent = when + (age === null ? '' : ' ' + count + (count > 1 ? t(' affichés') : t(' affiché')) + t(' sur ') + data.total + '.')
+        + (data.truncated ? t(' Liste limitée à ') : t(' Capacité de la liste · ')) + data.limit + t(' appareils.');
+      $('ble-status').textContent = scanLabels[data.scanning ? 'scanning' : data.pending ? 'requested' : data.status]
+        || (age !== null && !data.devices.length ? t('Aucun appareil détecté.') : '');
+      const types = {0:t('publique'),1:t('aléatoire'),2:t('identité publique'),3:t('identité aléatoire'),
+        public:t('publique'),random:t('aléatoire'),static:t('aléatoire statique'),'public-identity':t('identité publique'),
+        'random-identity':t('identité aléatoire'),unknown:t('inconnue')};
+      $('ble-devices').replaceChildren(...data.devices.map(device => {
+        const li = document.createElement('li');
+        li.append(row('strong',device.name || t('Appareil sans nom')));
+        if (device.selected || device.isU8) {
+          const badge = row('span',device.selected ? t('U8 sélectionnée') : t('U8 possible'));
+          badge.className = 'pill' + (device.selected ? ' live' : ''); li.append(badge);
+        }
+        const type = types[device.addressType] || String(device.addressType ?? t('inconnue'));
+        const signal = Number.isFinite(device.rssi) && device.rssi !== 127 ? device.rssi + ' dBm' : t('Signal inconnu');
+        li.append(row('small', (device.address || t('Adresse inconnue')) + t(' · Adresse ') + type + ' · ' + signal
+          + ' · ' + (device.connectable ? t('Connectable') : t('Non connectable'))));
+        return li;
+      }));
+      controls();
+    }
+    async function readDevices(force = false) {
+      if (!$('ble-panel').open || !online || (inventoryRead && !force)) return;
+      inventoryRead?.abort();
+      const controller = new AbortController();
+      inventoryRead = controller;
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      try {
+        const response = await fetch('/api/ble/devices', {cache:'no-store', signal:controller.signal});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (!Array.isArray(data.devices) || !Number.isInteger(data.total)) throw Error();
+        if (controller === inventoryRead) showDevices(data);
+      } catch {
+        if (controller === inventoryRead) $('ble-status').textContent = t('Lecture des appareils indisponible.');
+      } finally {
+        clearTimeout(timeout);
+        if (controller === inventoryRead) inventoryRead = null;
+      }
+    }
+    $('ble-panel').ontoggle = () => { if ($('ble-panel').open) readDevices(); };
+    $('ble-scan').onclick = async () => {
+      if ($('ble-scan').disabled) return;
+      scanPosting = true; controls(); note('', false, 'ble-feedback');
+      try {
+        const response = await fetch('/api/ble/scan', {method:'POST',signal:AbortSignal.timeout(6000)});
+        if (!response.ok) throw Error(response.status === 409
+          ? t('Bluetooth occupé. Attendez la fin de l’opération en cours.') : t('La carte a refusé la recherche.'));
+        $('ble-status').textContent = t('Recherche demandée.');
+      } catch (error) {
+        note(error.name === 'Error' ? error.message : t('Réponse de la carte indisponible.'),true,'ble-feedback');
+      } finally { await readDevices(true); scanPosting = false; controls(); }
+    };
+
+    const wifiReasons = {
+      wifi_not_found:t('Réseau 2,4 GHz introuvable. Vérifiez le nom du réseau.'),
+      wifi_auth_failed:t('Authentification refusée. Vérifiez la clé et la sécurité du réseau.'),
+      wifi_dhcp_timeout:t('Le routeur n’a pas attribué d’adresse IP.'),
+      wifi_assoc_timeout:t('La carte n’a pas pu rejoindre le réseau dans le délai prévu.'),
+      wifi_start_failed:t('La carte n’a pas pu démarrer la connexion.'),
+      save_failed:t('La carte n’a pas pu enregistrer les nouveaux réglages.'),
+      storage_unavailable:t('Stockage des réglages indisponible.'),
+      invalid_ssid:t('Nom du réseau invalide.'),invalid_password:t('Format de la clé Wi-Fi invalide.'),
+      no_saved_profile:t('Aucun profil enregistré pour ce réseau.'),invalid_mode:t('Choix de sécurité invalide.'),
+      busy:t('Une autre modification est en cours.')
+    };
+    function wifiProblem() {
+      const ssid = $('wifi-ssid').value, mode = $('wifi-mode').value;
+      const bytes = text => new TextEncoder().encode(text).length;
+      if (!ssid || ssid.includes('\0') || bytes(ssid) > 32) return t('Le SSID doit contenir de 1 à 32 octets.');
+      if (mode === 'keep' && !(state?.network.configured && state.network.savedSsid === ssid))
+        return t('La sécurité enregistrée peut être conservée uniquement pour le même réseau.');
+      if (mode === 'replace') {
+        const key = $('wifi-password').value, n = bytes(key);
+        if (key.includes('\0') || !((n >= 8 && n <= 63) || /^[a-fA-F0-9]{64}$/.test(key)))
+          return t('Saisissez une clé de 8 à 63 octets, ou 64 caractères hexadécimaux.');
+      }
+      return '';
+    }
+    function wifiControls() {
+      const net = state?.network;
+      const editable = typeof net?.configured === 'boolean';
+      $('wifi-form').hidden = !editable;
+      if (!editable) return;
+      const same = net.configured && $('wifi-ssid').value === net.savedSsid;
+      const keep = $('wifi-mode').options[0];
+      $('wifi-ssid').disabled = $('wifi-mode').disabled = wifiPosting;
+      keep.disabled = !same;
+      keep.textContent = net.savedProtected ? t('Conserver la clé enregistrée') : t('Conserver la sécurité enregistrée');
+      if (!same && $('wifi-mode').value === 'keep') $('wifi-mode').value = 'replace';
+      const mode = $('wifi-mode').value;
+      $('wifi-password-field').hidden = mode !== 'replace';
+      $('wifi-password').disabled = mode !== 'replace' || wifiPosting;
+      $('wifi-help').textContent = mode === 'keep' ? t('La carte réutilisera ses réglages pour ce réseau.')
+        : mode === 'open' ? t('La carte tentera une connexion sans mot de passe.')
+        : t('Utilisez la clé du réseau Wi-Fi 2,4 GHz.');
+      if (state.printer.activeJob) $('wifi-help').textContent += t(' Vous pourrez appliquer ces réglages après le travail en cours.');
+      const problem = wifiProblem();
+      const applying = wifiPosting || ['pending','connecting'].includes(net.changeState);
+      $('wifi-validation').textContent = wifiDirty && !applying ? problem : '';
+      $('wifi-save').disabled = !online || applying || !!problem || !!state.printer.activeJob;
+    }
+    function showWifi(net, hostname) {
+      $('wifi-saved').textContent = net.savedSsid || t('Aucun');
+      $('wifi-security').textContent = net.configured ? (net.savedProtected ? t('Protégé par une clé') : t('Réseau ouvert')) : '—';
+      const associated = !!(net.currentSsid || (net.connected !== false && net.ip));
+      $('wifi-current').textContent = associated ? net.currentSsid || net.ssid || '—' : t('Déconnectée');
+      $('wifi-ip').textContent = associated ? net.ip || t('En attente d’adresse') : '—';
+      $('wifi-radio').textContent = associated ? [net.channel > 0 ? t('Canal ') + net.channel : '',
+        Number.isFinite(net.rssi) ? net.rssi + ' dBm' : ''].filter(Boolean).join(' · ') || '—' : '—';
+      const validHost = typeof hostname === 'string' && /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.local$/i.test(hostname);
+      $('wifi-mdns').hidden = !validHost;
+      if (validHost) { $('wifi-local').textContent = hostname; $('wifi-local').href = 'http://' + hostname + '/'; }
+      else { $('wifi-local').textContent = ''; $('wifi-local').removeAttribute('href'); }
+      if (submittedSsid !== null && ['saved','failed'].includes(net.changeState)) {
+        if (net.changeState === 'saved' && net.savedSsid === submittedSsid) wifiDirty = false;
+        submittedSsid = null;
+        note('',false,'wifi-request');
+      }
+      if (!wifiDirty) {
+        $('wifi-ssid').value = net.savedSsid || '';
+        $('wifi-mode').value = net.configured ? 'keep' : 'replace';
+      }
+      const result = $('wifi-result');
+      if (net.changeState === 'pending') note(t('Modification en attente sur la carte.'),false,'wifi-result');
+      else if (net.changeState === 'connecting') note(t('Connexion au réseau demandé en cours…'),false,'wifi-result');
+      else if (net.changeState === 'saved') note(t('Connexion confirmée et réglages enregistrés.'),false,'wifi-result');
+      else if (net.changeState === 'failed') {
+        const reason = Object.hasOwn(wifiReasons,net.changeError) ? wifiReasons[net.changeError] : t('La modification a échoué.');
+        note(reason + (net.configured ? t(' Les réglages précédents sont conservés.') : t('Aucun nouveau réseau enregistré.')),true,'wifi-result');
+      } else if (result.dataset.fromCard) note('',false,'wifi-result');
+      result.dataset.fromCard = ['pending','connecting','saved','failed'].includes(net.changeState) ? 'yes' : '';
+    }
+    $('wifi-form').oninput = event => {
+      wifiDirty = true; submittedSsid = null;
+      if (event.target === $('wifi-mode') && $('wifi-mode').value !== 'replace') $('wifi-password').value = '';
+      note('',false,'wifi-request');
+      wifiControls();
+    };
+    $('wifi-form').onsubmit = async event => {
+      event.preventDefault();
+      if ($('wifi-save').disabled || wifiProblem()) return;
+      const ssid = $('wifi-ssid').value, mode = $('wifi-mode').value;
+      const body = JSON.stringify(mode === 'replace' ? {ssid,mode,password:$('wifi-password').value} : {ssid,mode});
+      $('wifi-password').value = '';
+      wifiPosting = true; wifiControls(); note('',false,'wifi-request');
+      try {
+        const response = await fetch('/api/wifi', {method:'POST',headers:{'Content-Type':'application/json'},
+          body,signal:AbortSignal.timeout(8000)});
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          const message = response.status === 409 ? t('Carte occupée. Attendez la fin de l’opération en cours.')
+            : Object.hasOwn(wifiReasons,error.code) ? wifiReasons[error.code] : t('La carte a refusé la modification Wi-Fi.');
+          note(message,true,'wifi-request');
+        } else if (response.status === 202) {
+          if ($('wifi-ssid').value === ssid) submittedSsid = ssid;
+          note(t('Demande reçue. La carte va tester la connexion.'),false,'wifi-request');
+        } else {
+          wifiDirty = false; submittedSsid = null;
+          note(t('Ces réglages sont déjà actifs.'),false,'wifi-request');
+        }
+      } catch {
+        note(t('Réponse de la carte indisponible. Retrouvez son adresse avant une nouvelle tentative.'),true,'wifi-request');
+      } finally { wifiPosting = false; await refresh(); }
+    };
+    function showQueue(queue, activeId) {
+      $('queue-toggle').hidden = !queue;
+      $('queue-state').hidden = !queue;
+      if (!queue) return;
+      $('queue-toggle').textContent = queue.manualPause ? t('Reprendre la file') : t('Mettre en pause');
+      let message = '';
+      if (queue.stopRequested) message = t('Arrêt demandé. La U8 peut encore imprimer les données déjà reçues.');
+      else if (queue.blockedByJob) {
+        const job = state.jobs.find(job => job.id === queue.blockedByJob);
+        message = t('File bloquée. Vérifiez le papier ') + (job ? t('de « ') + job.name + ' ».' : t('du travail n° ') + queue.blockedByJob + '.');
+      }
+      else if (queue.manualPause && activeId) message = t('File en pause. Le travail en cours continue.');
+      else if (queue.paused) message = t('File en pause.');
+      if (queue.manualPause && queue.blockedByJob) message += t(' Vous pourrez ensuite reprendre la file.');
+      $('queue-state').textContent = message;
+      $('queue-state').hidden = !message;
+    }
+
+    function jobRow(job, data) {
+      const li = document.createElement('li'); li.className = 'job';
+      const info = document.createElement('div'); info.className = 'job-info';
+      const actions = document.createElement('div'); actions.className = 'job-actions';
+      const ipp = job.source === 'ipp', pdf = job.format === 'application/pdf';
+      const held = ['held','pending-held'].includes(job.status);
+      const unresolved = ['unconfirmed','interrupted'].includes(job.status);
+      const path = '/api/jobs/' + encodeURIComponent(job.id);
+      const detail = ipp ? t('IPP n° ') + job.id + ' · ' + (formats[job.format] || t('Document')) + ' · ' : '';
+      const quality = job.printQuality === 5 ? t('Photo · ') : job.printQuality === 4 ? t('Document · ') : '';
+      const status = labels[job.status] || job.status;
+      info.append(row('strong', job.name));
+      if (ipp && Number.isSafeInteger(job.storedBytes) && job.storedBytes > 0) {
+        info.append(row('small', detail + quality + status));
+        if (job.size === job.storedBytes && (!job.storedFormat || job.storedFormat === job.format)) {
+          info.append(row('small', fileSize(job.size) + t(' reçus et conservés')));
+        } else {
+          const storedFormat = formats[job.storedFormat];
+          info.append(row('small', fileSize(job.size) + t(' reçus · ') + fileSize(job.storedBytes) + t(' conservés')
+            + (storedFormat ? t(' en ') + storedFormat : '')));
+        }
+      } else {
+        info.append(row('small', detail + quality + job.size + t(' octets · ') + status));
+      }
+      const add = (label, click) => {
+        const button = row('button', label);
+        button.type = 'button'; button.onclick = click; actions.append(button); return button;
+      };
+      let hint = '';
+      if (data.queue && job.id === data.printer.activeJob && ['processing','sending'].includes(job.status)) {
+        hint = t('L’arrêt coupe l’envoi des prochains blocs. La U8 peut continuer à imprimer les blocs déjà reçus.');
+        const stop = add(data.queue.stopRequested ? t('Arrêt demandé') : t('Arrêter l’envoi'), () =>
+          mutate(path + '/stop', {method:'POST'}, '', 'job-notice'));
+        stop.className = 'stop';
+        if (data.queue.stopRequested) stop.dataset.pending = 'true';
+        if (data.printer.bytesTotal > 0 && (data.printer.bytesSubmitted ?? data.printer.bytesSent) === data.printer.bytesTotal) {
+          stop.dataset.pending = 'true';
+          hint = t('Le dernier bloc a été envoyé. Pour arrêter le mouvement du papier, éteignez l’imprimante.');
+        }
+      }
+      if (ipp && ['image/urf','image/pwg-raster'].includes(job.format) && data.queue) {
+        const preview = add(t('Aperçu'), () => openPreview(job));
+        if (data.printer.activeJob) {
+          preview.dataset.pending = 'true';
+          preview.title = t('Disponible après le travail en cours.');
+          if (!hint) hint = t('L’aperçu sera disponible après le travail en cours.');
+        }
+      }
+      if (unresolved && data.queue) {
+        hint = job.status === 'unconfirmed'
+          ? t('La carte a envoyé les blocs. Elle attendait encore la confirmation de fin de page quand le délai a expiré. Vérifiez le papier.')
+          : t('Une partie du document a pu sortir. Vérifiez le papier avant de poursuivre.');
+        add(t('Clore sans réimprimer'), () => {
+          if (confirm(t('Avez-vous vérifié le papier de « ') + job.name + t(' » ? Clore ce travail sans le renvoyer.')))
+            mutate(path + '/ack', {method:'POST'}, t('Travail clos sans réimpression.'), 'job-notice');
+        });
+      }
+      if (!pdf && (held || unresolved || job.status === 'error')) {
+        add(t('Relancer'), () => {
+          if (confirm(t('Vérifiez le papier. Remettre « ') + job.name + t(' » en file depuis le début ?')))
+            mutate(path + '/retry', {method:'POST'}, t('Travail remis en file.'), 'job-notice');
+        });
+      }
+      if (held || unresolved || ['queued','error','transmitted','reviewed'].includes(job.status))
+        add(ipp && (held || job.status === 'queued') ? t('Annuler') : t('Supprimer'), () => {
+          if (unresolved && data.queue && !confirm(t('Supprimer définitivement « ') + job.name + t(' » de la carte ?'))) return;
+          mutate(path, {method:'DELETE'}, t('Travail retiré de la carte.'), 'job-notice');
+        });
+      if (hint) { const help = row('p', hint); help.className = 'job-hint'; info.append(help); }
+      li.append(info, actions);
+      return li;
+    }
+
+    // P4 is packed MSB-first; each row ends on an octet boundary. After the header delimiter
+    // the very first binary byte can itself be whitespace or '#'.
+    function drawPbm(bytes) {
+      const header = new TextDecoder('ascii').decode(bytes.subarray(0, 512));
+      const gap = '(?:[ \\t\\r\\n]|#[^\\n]*\\n)+';
+      const match = new RegExp('^P4' + gap + '(\\d+)' + gap + '(\\d+)(?:\\r\\n|[ \\t\\r\\n])').exec(header);
+      if (!match) throw Error(t('En-tête de l’aperçu illisible.'));
+      const width = Number(match[1]), height = Number(match[2]), stride = Math.ceil(width / 8);
+      const offset = match[0].length;
+      if (!width || !height || width > 4096 || height > 4096 || bytes.length !== offset + stride * height)
+        throw Error(t('Dimensions ou données de l’aperçu invalides.'));
+      const canvas = $('preview-image');
+      canvas.width = width; canvas.height = height;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(width, height);
+      for (let y = 0, dest = 0; y < height; y++) {
+        const start = offset + y * stride;
+        for (let x = 0; x < width; x++, dest += 4) {
+          const shade = bytes[start + (x >> 3)] & (128 >> (x & 7)) ? 0 : 255;
+          image.data[dest] = image.data[dest + 1] = image.data[dest + 2] = shade;
+          image.data[dest + 3] = 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+    }
+
+    let previewJob, previewPage = 1, previewPages = 0, previewRequest;
+    function previewNav(loading) {
+      const active = !!state?.printer.activeJob;
+      $('preview-busy').hidden = !active;
+      $('preview-nav').hidden = previewPages < 2;
+      $('preview-position').textContent = t('Page ') + previewPage + (previewPages ? t(' sur ') + previewPages : '');
+      $('prev-page').disabled = loading || !online || active || previewPage <= 1;
+      $('next-page').disabled = loading || !online || active || previewPage >= previewPages;
+    }
+    async function readPreview(page) {
+      if (!previewJob || !online || state.printer.activeJob) return;
+      previewRequest?.abort();
+      const controller = new AbortController();
+      previewRequest = controller;
+      previewPage = page;
+      $('preview-image').hidden = true;
+      note(t('Chargement de la page ') + page + '…', false, 'preview-message');
+      previewNav(true);
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      try {
+        const url = '/api/jobs/' + encodeURIComponent(previewJob.id) + '/preview?page=' + page;
+        const response = await fetch(url, {cache:'no-store', signal:controller.signal});
+        if (!response.ok) {
+          const reason = await response.json().catch(() => ({}));
+          throw Error(t(reason.error) || t('Aperçu indisponible sur la carte.'));
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (controller !== previewRequest) return;
+        drawPbm(bytes);
+        const pages = Number(response.headers.get('X-Preview-Pages'));
+        previewPages = Number.isSafeInteger(pages) && pages >= page ? pages : 0;
+        note(t('Page ') + page + t(' du fichier enregistré.'), false, 'preview-message');
+        $('preview-image').setAttribute('aria-label', t('Page ') + page + t(' du document ') + previewJob.name);
+        $('preview-image').hidden = false;
+      } catch (error) {
+        if (controller === previewRequest)
+          note(error.name === 'AbortError' || error.name === 'TypeError' ? t('Lecture de l’aperçu interrompue.') : error.message,
+            true, 'preview-message');
+      } finally {
+        clearTimeout(timeout);
+        if (controller === previewRequest) { previewRequest = null; previewNav(false); }
+      }
+    }
+    function openPreview(job) {
+      previewJob = job; previewPages = 0;
+      $('preview-title').textContent = t('Aperçu · ') + job.name;
+      $('preview').showModal();
+      readPreview(1);
+    }
+    $('prev-page').onclick = () => readPreview(previewPage - 1);
+    $('next-page').onclick = () => readPreview(previewPage + 1);
+    $('preview-close').onclick = () => $('preview').close();
+    $('preview').onclose = () => {
+      previewRequest?.abort(); previewJob = previewRequest = null;
+      $('preview-image').hidden = true;
+      $('preview-image').width = $('preview-image').height = 1;
+    };
+    function showTarget(printer) {
+      const names = (printer.candidates || []).filter(name => typeof name === 'string' && bleName.test(name));
+      const signature = JSON.stringify(names);
+      if (signature !== lastNames) {
+        lastNames = signature;
+        $('candidates').replaceChildren(...names.map(name => { const opt = document.createElement('option'); opt.value = name; return opt; }));
+      }
+      const ambiguous = names.length > 1 && !printer.selected;
+      if (ambiguous && !wasAmbiguous) $('target').open = true;
+      wasAmbiguous = ambiguous;
+      $('current-target').textContent = printer.selected ? t('U8 choisie · ') + printer.selected
+        : ambiguous ? t('Plusieurs U8 sont visibles. Choisissez la vôtre dans la liste ou saisissez son nom.')
+        : t('Choisissez un nom détecté ou saisissez celui indiqué par votre imprimante.');
+    }
+    function render(data) {
+      $('ssid').textContent = data.network.connected === false ? t('Déconnecté') : data.network.currentSsid || data.network.ssid || t('Déconnecté');
+      $('ip').textContent = data.network.ip || '—';
+      showWifi(data.network,data.ipp?.localHostname);
+      $('quality-panel').hidden = typeof data.ipp?.photoDefault !== 'boolean';
+      const forceAvailable = typeof data.ipp?.forcePhoto === 'boolean', forced = data.ipp?.forcePhoto === true;
+      $('quality-force-field').hidden = !forceAvailable;
+      $('quality-default-settings').hidden = forced;
+      $('quality-help').textContent = forced
+        ? t('La carte appliquera le tramage Photo aux prochains documents réseau, même si l’application demande la qualité normale.')
+        : t('L’application choisit la qualité. À défaut, la carte applique le rendu sélectionné.') +
+          (forceAvailable ? t(' Pour les photos d’un iPhone, cochez l’option ci-dessus pour imposer les dégradés plus fins.') : '');
+      if (!busy) {
+        $('quality-mode').value = data.ipp?.photoDefault ? 'photo' : 'normal';
+        $('quality-force').checked = forced;
+      }
+      $('printer').textContent = data.printer.ready ? t('Prête') : data.printer.connected ? t('Détectée') : t('Indisponible');
+      showTarget(data.printer);
+      showQueue(data.queue, data.printer.activeJob);
+      const active = data.jobs.some(job => ['sending','processing'].includes(job.status));
+      const sent = data.printer.bytesSubmitted ?? data.printer.bytesSent, total = data.printer.bytesTotal;
+      $('progress').hidden = !(active && Number.isInteger(total) && total > 0 && Number.isInteger(sent) && sent >= 0);
+      if (!$('progress').hidden) $('progress').textContent = sent === total
+        ? t('Dernier bloc envoyé · en attente du signal de fin de la U8.')
+        : (data.printer.creditMode ? t('Envoi Bluetooth rapide · ') : t('Envoi Bluetooth · ')) + Math.min(sent, total).toLocaleString(document.documentElement.lang) + ' / ' + total.toLocaleString(document.documentElement.lang) + t(' octets');
+      $('ipp-uri').textContent = data.ipp?.uri || t('Indisponible');
+      $('discovery').textContent = data.ipp?.advertised
+        ? t('La carte annonce le service IPP sur le réseau Wi-Fi.')
+        : t('La carte n’annonce pas de service de découverte IPP.');
+      const capacities = data.maxIppSourceBytes
+        ? t('Par document, jusqu’à ') + fileSize(data.maxIppSourceBytes) + t(' reçus par le réseau et ') + fileSize(data.maxIppBytes) + t(' conservés sur la carte, selon la place disponible.')
+        : t('Limite par document · ') + Math.floor(data.maxIppBytes / 1024) + t(' Kio') + '.';
+      const received = data.ipp?.receivingBytes;
+      const receiving = Number.isSafeInteger(received) && received >= 0;
+      $('receiving').hidden = !receiving;
+      $('receiving').textContent = receiving ? t('Réception du document en cours · ') + (received < 2 ? received + t(' octet reçu') : fileSize(received) + t(' reçus')) : '';
+      $('reception').textContent = !data.maxIppBytes ? '' : (data.ipp?.accepting || receiving)
+        ? t('La file reçoit les pages A4 en URF ou PWG Raster. Pour un PDF, choisissez Imprimer dans votre application. Les anciens PDF déjà stockés restent visibles ici. ') + capacities
+        : t('La réception de nouveaux documents IPP est momentanément indisponible.');
+      $('detail').textContent = t(data.printer.detail || '');
+      $('limits').textContent = data.storageReady
+        ? t('Fichiers .raw, .prn ou .bin · ') + Math.floor(data.maxBytes / 1024) + t(' Kio maximum par travail.')
+        : t('Stockage indisponible sur la carte.');
+      const visibleJobs = data.jobs.filter(job => job.status !== 'transmitted' && job.status !== 'reviewed');
+      $('empty').hidden = receiving || visibleJobs.length !== 0;
+      const signature = JSON.stringify([visibleJobs, data.printer.activeJob, !!data.queue, data.queue?.stopRequested, total > 0 && sent === total]);
+      if (signature !== lastJobs) {
+        lastJobs = signature;
+        $('jobs').replaceChildren(...visibleJobs.sort((a,b) => a.id - b.id).map(job => jobRow(job, data)));
+      }
+      $('logs').replaceChildren(...(data.logs.length ? data.logs.slice().reverse() : [t('Aucun événement.')]).map(s => row('li', s)));
+      const diag = data.diagnostic;
+      $('diagnostic-info').textContent = diag ? 'Firmware ' + diag.firmwareId + t(' · Démarrage ') + diag.bootId + ' (' + diag.reset + ')' + t(' · Mémoire libre ') + Math.round(diag.freeHeap / 1024) + t(' Kio') : '';
+    }
+    async function refresh() {
+      const current = ++revision;
+      try {
+        const response = await fetch('/api/state', {cache:'no-store', signal:AbortSignal.timeout(6000)});
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (data.mode !== 'hardware' || !data.network || !data.printer || !Array.isArray(data.jobs) || !Array.isArray(data.logs)) throw Error();
+        if (current !== revision) return;
+        state = data; render(data); online = true;
+        $('live').textContent = t('Serveur en ligne'); $('live').classList.add('live');
+      } catch {
+        if (current !== revision) return;
+        online = false; $('live').textContent = t('Serveur hors ligne'); $('live').classList.remove('live');
+        $('quality-force').checked = state?.ipp?.forcePhoto === true;
+        $('quality-mode').value = state?.ipp?.photoDefault ? 'photo' : 'normal';
+        $('printer').textContent = t('État inconnu');
+        $('progress').hidden = true;
+        $('receiving').hidden = true; $('receiving').textContent = '';
+        $('queue-state').hidden = true;
+        $('ipp-uri').textContent = '—';
+        $('discovery').textContent = t('État du service IPP inconnu.');
+        $('reception').textContent = '';
+        for (const id of ['wifi-current','wifi-ip','wifi-radio']) $(id).textContent = t('Inconnu');
+        if (submittedSsid !== null) note(t('La carte a quitté cette adresse. Rejoignez son réseau et rouvrez le suivi.'),false,'wifi-result');
+        $('detail').textContent = t('Connexion perdue. Les travaux affichés proviennent du dernier relevé.');
+      } finally { controls(); }
+    }
+    async function poll() {
+      await refresh();
+      if (online && $('ble-panel').open) readDevices();
+      setTimeout(poll, 2000);
+    }
+    async function mutate(url, options, success, feedback = 'notice') {
+      if (busy || !online) return;
+      busy = true; controls();
+      try {
+        const response = await fetch(url, {...options, signal:AbortSignal.timeout(30000)});
+        if (!response.ok) {
+          const reason = await response.json().catch(() => ({}));
+          throw Error(t(reason.error) || t('Demande refusée par la carte.'));
+        }
+        note(success, false, feedback);
+        if (url.startsWith('/api/jobs?')) $('file').value = '';
+      } catch (e) {
+        note(e.name === 'TypeError' || e.name === 'TimeoutError'
+          ? t('Réponse inconnue. Vérifiez le suivi avant de réessayer.') : e.message, true, feedback);
+      } finally { busy = false; await refresh(); }
+    }
+    // Same 4×4 and 16×16 thresholds as raster_convert.cpp. Pixels are screened in
+    // native printhead coordinates so the C6's A4 resampling preserves every dot.
+    const documentScreen = [8,136,40,168,200,72,232,104,56,184,24,152,248,120,216,88];
+    const photoScreen = [
+      61, 133, 200,  57, 240,  80, 193, 102, 171, 129, 239, 116, 195,  35,  99, 254,
+      118, 177,  32, 150,   8, 165,  46, 225,  30, 208,  55,  18,  83, 146, 214,  23,
+      77, 238,  91, 216, 109, 205, 125,  76, 149,  95, 180, 140, 247, 175,  54, 202,
+      6, 139,  49, 172,  69, 248,  22, 186, 242,   2, 217,  66, 106,  28, 124, 166,
+      104, 183, 228,  14, 132,  43,  93, 138,  62, 120, 158,  38, 196, 222,  86, 245,
+      209,  33,  97, 157, 197, 213, 164, 229,  34, 178, 233,  79, 137,  11, 160,  58,
+      148,  72, 241,  51, 114,  73,   9, 108, 203,  88,  15, 113, 252, 179,  41, 119,
+      1, 188, 128, 218,  27, 182, 255, 152,  52, 136, 210, 162,  50, 100, 212, 236,
+      167, 105,  19, 153,  87, 126,  37,  82, 173, 243,  29,  71, 190,  26, 135,  84,
+      47, 251, 198,  63, 235, 191, 142, 221,   4, 101, 127, 223, 145, 231,  65, 206,
+      98, 131,  31, 163, 103,  13,  59, 115, 199,  44, 181,  89,  10, 111, 170,  21,
+      219, 184,  81, 226,  45, 207, 246, 151,  70, 234, 156,  60, 194,  42, 244, 147,
+      56,  17, 144, 112, 176, 130,  92,  24, 189, 107,  16, 250, 121, 211,  75, 122,
+      237, 204,  64, 249,   5,  74, 169, 230,  39, 134,  78, 174, 141,  96,   3, 168,
+      85, 110, 161,  36, 187, 215,  53, 117, 159, 201, 220,  48,  25, 185, 224,  40,
+      192,  12, 227,  94, 123, 143,  20, 253,  67,   7,  90, 154, 232,  68, 128, 155,
+    ];
+    const photoWidth = 1678, photoHeight = 2374, photoStride = Math.ceil(photoWidth / 8);
+    const printWidth = 1616, printHeight = 2328, fitHeight = Math.floor(printWidth * photoHeight / photoWidth);
+    const printTop = Math.floor((printHeight - fitHeight) / 2);
+    const printSampleX = Uint16Array.from({length:printWidth}, (_, x) => Math.floor((x + .5) * photoWidth / printWidth));
+    const yieldPhoto = () => new Promise(resolve => setTimeout(resolve, 0));
+    function printRowStart(y) {
+      if (y < printTop || y >= printTop + fitHeight) return -1;
+      return Math.floor((y - printTop + .5) * photoHeight / fitHeight) * photoStride;
+    }
+    // Average every printed dot in each thumbnail cell. Point sampling a dithered
+    // page would introduce visible moiré in a uniform gray patch.
+    async function drawPhotoSheet(ink, version) {
+      const sheet = $('photo-sheet'), w = sheet.width, h = sheet.height;
+      const ctx = sheet.getContext('2d'), preview = ctx.createImageData(w,h);
+      preview.data.fill(255);
+      const edges = Array.from({length:w+1}, (_, x) => Math.ceil(x * printWidth / w));
+      for (let y = 0; y < h; y++) {
+        if (y % 40 === 0) {
+          await yieldPhoto();
+          if (version !== photoRevision) return false;
+        }
+        const top = Math.ceil(y * printHeight / h), bottom = Math.ceil((y+1) * printHeight / h);
+        const counts = new Uint16Array(w);
+        for (let line = top; line < bottom; line++) {
+          const row = printRowStart(line);
+          if (row < 0) continue;
+          for (let x = 0; x < w; x++) for (let dot = edges[x]; dot < edges[x+1]; dot++) {
+            const sx = printSampleX[dot];
+            if (ink[row + (sx >> 3)] & (128 >> (sx & 7))) counts[x]++;
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          const light = 255 * (1 - counts[x] / ((bottom-top) * (edges[x+1]-edges[x])));
+          const i = (y * w + x) * 4;
+          preview.data[i] = preview.data[i+1] = preview.data[i+2] = light;
+        }
+      }
+      ctx.putImageData(preview,0,0);
+      return true;
+    }
+    async function readPhotoSource(source) {
+      const canvas = document.createElement('canvas');
+      canvas.width = photoWidth; canvas.height = photoHeight;
+      const ctx = canvas.getContext('2d', {alpha:false, willReadFrequently:true});
+      const image = new Image(), url = URL.createObjectURL(source.file);
+      try {
+        image.src = url;
+        // The image element and drawImage both respect EXIF orientation.
+        await image.decode();
+        if (source !== photoSource) return;
+        const scale = Math.min(photoWidth / image.naturalWidth, photoHeight / image.naturalHeight);
+        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, photoWidth, photoHeight);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, (photoWidth - w) / 2, (photoHeight - h) / 2, w, h);
+        image.removeAttribute('src');
+        const gray = new Uint8Array(photoWidth * photoHeight);
+        for (let y = 0; y < photoHeight; y += 96) {
+          if (source !== photoSource) return;
+          const pixels = ctx.getImageData(0, y, photoWidth, Math.min(96, photoHeight-y)).data;
+          for (let i = 0, at = y * photoWidth; i < pixels.length; i += 4, at++)
+            gray[at] = (54 * pixels[i] + 183 * pixels[i+1] + 19 * pixels[i+2] + 128) >> 8;
+          await yieldPhoto();
+        }
+        source.gray = gray;
+      } finally {
+        URL.revokeObjectURL(url); image.removeAttribute('src');
+        canvas.width = canvas.height = 1;
+      }
+    }
+    function photoLevels() {
+      const black = $('photo-black').valueAsNumber, white = $('photo-white').valueAsNumber;
+      const gamma = $('photo-gamma').valueAsNumber;
+      return Uint8Array.from({length:256}, (_, value) => {
+        const normalized = Math.min(1, Math.max(0, (value - black) / (white - black)));
+        return Math.round(255 * normalized ** (1 / gamma));
+      });
+    }
+    async function renderPhoto(source, quality, version) {
+      const width = photoWidth, height = photoHeight, stride = photoStride;
+      // PWG 5102.4, table 1. Offsets below are relative to the 1796-byte page header.
+      // Two literal PackBits groups (128 and 82 bytes) encode each top-down black_1 row.
+      const headerSize = 4 + 1796, rowSize = 1 + Math.ceil(stride / 128) + stride;
+      const bytes = new Uint8Array(headerSize + rowSize * height);
+      const header = new DataView(bytes.buffer, 4, 1796), ascii = new TextEncoder();
+      bytes.set(ascii.encode('RaS2PwgRaster'));
+      bytes.set(ascii.encode('iso_a4_210x297mm'), 4 + 1732);
+      for (const [offset, value] of [
+        [276,203],[280,203], [340,1], [352,595],[356,842], // dpi, copies, A4 in points
+        [372,width],[376,height], [384,1],[388,1],[392,stride],[400,3],[420,1], // black_1
+        [452,1],[456,1],[460,1], [484,quality] // one simplex page, native feed, quality
+      ]) header.setUint32(offset, value);
+
+      const screen = quality === 5 ? photoScreen : documentScreen;
+      const period = quality === 5 ? 16 : 4;
+      const column = Uint8Array.from({length:width}, (_, x) => Math.floor((x + .5) * printWidth / width) % period);
+      const levels = photoLevels(), ink = new Uint8Array(stride * height);
+      let offset = headerSize;
+      for (let y = 0; y < height; y++) {
+        if (y % 96 === 0) {
+          await yieldPhoto();
+          if (version !== photoRevision) return null;
+        }
+        const nativeY = printTop + Math.floor((y + .5) * fitHeight / height);
+        const base = (nativeY % period) * period;
+        const row = ink.subarray(y * stride, (y + 1) * stride);
+        for (let x = 0; x < width; x++) {
+          const light = levels[source.gray[y * width + x]];
+          if (light < screen[base + column[x]]) row[x >> 3] |= 0x80 >> (x & 7);
+        }
+        bytes[offset++] = 0; // One row in this group.
+        for (let start = 0; start < stride; start += 128) {
+          const count = Math.min(128, stride - start);
+          bytes[offset++] = count === 1 ? 0 : 257 - count;
+          bytes.set(row.subarray(start, start + count), offset);
+          offset += count;
+        }
+      }
+      if (!await window.drawPhotoSheet(ink, version)) return null;
+      const base = source.file.name.replace(/\.[^.]*$/, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,60);
+      return {file:new File([bytes], (base || 'photo') + '.pwg', {type:'image/pwg-raster'}), ink, quality};
+    }
+    function showPhotoLevels(reset) {
+      const black = $('photo-black'), white = $('photo-white'), gamma = $('photo-gamma');
+      if (reset) { black.value = 0; white.value = 255; gamma.value = 1; }
+      black.max = white.valueAsNumber - 1; white.min = black.valueAsNumber + 1;
+      $('black-value').value = black.value; $('white-value').value = white.value;
+      $('gamma-value').value = gamma.valueAsNumber.toLocaleString(document.documentElement.lang,{minimumFractionDigits:2});
+    }
+    function drawPhotoDetail() {
+      if (!preparedPhoto || $('photo-detail').hidden) return;
+      const detail = $('photo-detail'), ctx = detail.getContext('2d'), w = detail.width, h = detail.height;
+      const x0 = Math.max(0, Math.min(printWidth - w, Math.round(photoFocus.x * printWidth - w / 2)));
+      const y0 = Math.max(0, Math.min(printHeight - h, Math.round(photoFocus.y * printHeight - h / 2)));
+      Object.assign($('photo-focus').style, {left:x0 / printWidth * 100 + '%', top:y0 / printHeight * 100 + '%',
+        width:w / printWidth * 100 + '%', height:h / printHeight * 100 + '%'});
+      const strip = ctx.createImageData(w, h); strip.data.fill(255);
+      for (let y = 0; y < h; y++) {
+        const row = printRowStart(y0+y);
+        if (row < 0) continue;
+        for (let x = 0; x < w; x++) {
+          const sx = printSampleX[x0+x];
+          if (preparedPhoto.ink[row + (sx >> 3)] & (128 >> (sx & 7))) {
+            const at = (y * w + x) * 4;
+            strip.data[at] = strip.data[at+1] = strip.data[at+2] = 0;
+          }
+        }
+      }
+      ctx.putImageData(strip, 0, 0);
+    }
+    function photoZoom(open) {
+      $('photo-zoom').setAttribute('aria-expanded', String(open));
+      $('photo-detail').hidden = $('photo-focus').hidden = $('photo-zoom-help').hidden = !open;
+      drawPhotoDetail();
+    }
+    $('photo-zoom').onclick = () => photoZoom($('photo-detail').hidden);
+    $('photo-paper').onclick = event => {
+      if (event.detail) {
+        const rect = $('photo-sheet').getBoundingClientRect();
+        photoFocus = {x:(event.clientX - rect.left) / rect.width, y:(event.clientY - rect.top) / rect.height};
+      }
+      photoZoom(true);
+    };
+    $('photo-paper').onkeydown = event => {
+      const direction = {ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]}[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      photoFocus.x = Math.min(1,Math.max(0,photoFocus.x + direction[0]));
+      photoFocus.y = Math.min(1,Math.max(0,photoFocus.y + direction[1]));
+      photoZoom(true);
+    };
+    function invalidatePhoto() {
+      clearTimeout(photoTimer); photoRevision++; preparedPhoto = null;
+      $('photo-preview').setAttribute('aria-busy','true');
+      controls();
+    }
+    function schedulePhoto(delay) {
+      invalidatePhoto();
+      if (!photoSource?.gray) return;
+      note(t('Actualisation de l’aperçu…'), false, 'photo-notice');
+      const version = photoRevision, source = photoSource, quality = Number($('photo-mode').value);
+      photoTimer = setTimeout(async () => {
+        try {
+          const result = await renderPhoto(source, quality, version);
+          if (!result || version !== photoRevision) return;
+          preparedPhoto = result;
+          $('photo-preview').hidden = false; drawPhotoDetail();
+          note(t('Page A4 prête · ') + Math.ceil(result.file.size / 1024) + t(' Kio') + '.', false, 'photo-notice');
+        } catch {
+          if (version === photoRevision) note(t('La préparation de l’aperçu a échoué. Sélectionnez de nouveau la photo.'), true, 'photo-notice');
+        } finally {
+          if (version === photoRevision) { $('photo-preview').setAttribute('aria-busy','false'); controls(); }
+        }
+      }, delay);
+    }
+    function clearPhoto() {
+      photoSource = null; invalidatePhoto();
+      $('photo-levels').hidden = $('photo-preview').hidden = true; photoZoom(false);
+      photoFocus = {x:.5, y:.5}; showPhotoLevels(true);
+    }
+    $('photo-file').onchange = async () => {
+      clearPhoto();
+      const file = $('photo-file').files[0];
+      if (!file) { note('', false, 'photo-notice'); return; }
+      const source = photoSource = {file};
+      note(t('Préparation de la page sur votre appareil…'), false, 'photo-notice');
+      try {
+        await readPhotoSource(source);
+        if (source !== photoSource) return;
+        $('photo-levels').hidden = false;
+        schedulePhoto(0);
+      } catch {
+        if (source === photoSource) note(t('Impossible de lire cette image. Choisissez une photo JPEG ou PNG reconnue par votre navigateur.'), true, 'photo-notice');
+      }
+    };
+    for (const id of ['photo-black','photo-white','photo-gamma']) {
+      $(id).oninput = () => { showPhotoLevels(false); schedulePhoto(120); };
+    }
+    $('photo-reset').onclick = () => { showPhotoLevels(true); schedulePhoto(0); };
+    $('photo-mode').onchange = () => schedulePhoto(0);
+    $('photo-send').onclick = async () => {
+      if ($('photo-send').disabled) return;
+      postingPhoto = true; controls();
+      note(t('Envoi de la page à la carte…'), false, 'photo-notice');
+      const body = new FormData(); body.append('file', preparedPhoto.file);
+      try {
+        const response = await fetch('/api/photos?quality=' + preparedPhoto.quality,
+          {method:'POST', body, signal:AbortSignal.timeout(60000)});
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          note(t(result.error) || t('Dépôt refusé par la carte.'), true, 'photo-notice');
+          return;
+        }
+        if (!Number.isSafeInteger(result.id) || result.id < 1) throw Error();
+        note(t('Photo enregistrée dans la file · travail n° ') + result.id + '.', false, 'photo-notice');
+        $('photo-file').value = ''; clearPhoto();
+      } catch {
+        $('photo-file').value = ''; clearPhoto();
+        note(t('Réponse inconnue. Vérifiez la file avant de sélectionner la photo de nouveau.'), true, 'photo-notice');
+      } finally { postingPhoto = false; await refresh(); }
+    };
+    $('file').onchange = () => { const error = fileError($('file').files[0]); note(error, !!error); controls(); };
+    $('quality-mode').onchange = () => {
+      mutate('/api/quality', {method:'POST', body:new URLSearchParams({mode:$('quality-mode').value})},
+        t('Rendu par défaut enregistré sur la carte.'), 'quality-notice');
+    };
+    $('quality-force').onchange = () => {
+      const force = $('quality-force').checked;
+      mutate('/api/quality', {method:'POST', body:new URLSearchParams({forcePhoto:force ? '1' : '0'})},
+        force ? t('Mode Photo imposé pour les prochains documents réseau.') : t('Le choix de l’application est rétabli.'),
+        'quality-notice');
+    };
+    $('queue-toggle').onclick = () => {
+      const resume = state?.queue?.manualPause;
+      if (!state?.queue || (resume && (state.queue.blockedByJob || state.queue.stopRequested))) return;
+      mutate('/api/queue/' + (resume ? 'resume' : 'pause'), {method:'POST'},
+        resume ? t('Reprise de la file demandée.') : t('Pause demandée pour les prochains travaux.'), 'job-notice');
+    };
+    $('target-name').oninput = controls;
+    $('target-form').onsubmit = event => {
+      event.preventDefault();
+      const name = $('target-name').value;
+      if (bleName.test(name)) mutate('/api/printer?name=' + encodeURIComponent(name), {method:'POST'}, t('Sélection demandée pour ') + name + '.', 'target-notice');
+    };
+    $('submit').onclick = () => {
+      const file = $('file').files[0];
+      if (fileError(file)) return;
+      const body = new FormData(); body.append('file', file, file.name);
+      mutate('/api/jobs?name=' + encodeURIComponent(file.name), {method:'POST', body}, t('Travail enregistré dans la file.'));
+    };
+    window.drawPhotoSheet = drawPhotoSheet;
+    poll();
+  </script>
+</body>
+</html>

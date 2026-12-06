@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="880" height="290" viewBox="0 0 880 290" role="img" aria-labelledby="titre description">
+  <title id="titre">Alimentation, NanoESP32-C6 et imprimante UPrint U8</title>
+  <desc id="description">Le câble de l’alimentation USB 5 V rejoint CH343, la prise de gauche du C6. La liaison BLE vers la U8 est représentée en pointillé. La U8 utilise sa batterie ou son propre chargeur.</desc>
+  <view id="montage" viewBox="0 0 880 290"/>
+  <view id="mobile" viewBox="0 400 320 327"/>
+  <style>
+    .device-name, .model, .socket { font-family: Arial, sans-serif; fill: #203e40; }
+    .device-name { font-size: 22px; font-weight: 700; text-anchor: middle; }
+    .model { font-size: 16px; text-anchor: middle; fill: #4a6461; }
+    .socket { font-size: 17px; font-weight: 700; }
+    .power-label { fill: #87471e; }
+    .ble-label { fill: #176860; }
+    .cord { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    .power-cord { stroke: #aa622d; }
+    .radio { fill: none; stroke: #268177; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; }
+    .compact .device-name { font-size: 17px; }
+    .compact .model, .compact .socket { font-size: 14px; }
+    .compact .cord { stroke-width: 3.6; }
+  </style>
+  <defs>
+    <linearGradient id="mat-ivoire" x2=".28" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#f8f8f3"/><stop offset="1" stop-color="#eaece5"/>
+    </linearGradient>
+    <linearGradient id="mat-flanc" x2=".25" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#e3e6df"/><stop offset="1" stop-color="#bbc4bc"/>
+    </linearGradient>
+    <linearGradient id="mat-metal" x2="1" y2=".35" gradientUnits="objectBoundingBox">
+      <stop stop-color="#c1c6c1"/><stop offset=".24" stop-color="#fafbf6"/>
+      <stop offset=".58" stop-color="#c3c8c0"/><stop offset=".78" stop-color="#e1e3d9"/>
+      <stop offset="1" stop-color="#a8afa8"/>
+    </linearGradient>
+    <linearGradient id="mat-blindage" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#e7e5d7"/><stop offset=".55" stop-color="#c7c7b5"/><stop offset="1" stop-color="#a5a899"/>
+    </linearGradient>
+    <g id="mat-pastille">
+      <circle r="2.35" fill="#b3a57d"/><circle r="1.75" fill="#d2cec0"/><circle r="1.35" fill="#303a3a"/>
+    </g>
+    <g id="mat-rangee">
+      <use href="#mat-pastille"/><use href="#mat-pastille" y="6.65"/><use href="#mat-pastille" y="13.3"/>
+      <use href="#mat-pastille" y="19.95"/><use href="#mat-pastille" y="26.6"/><use href="#mat-pastille" y="33.25"/>
+      <use href="#mat-pastille" y="39.9"/><use href="#mat-pastille" y="46.55"/><use href="#mat-pastille" y="53.2"/>
+      <use href="#mat-pastille" y="59.85"/><use href="#mat-pastille" y="66.5"/><use href="#mat-pastille" y="73.15"/>
+      <use href="#mat-pastille" y="79.8"/><use href="#mat-pastille" y="86.45"/><use href="#mat-pastille" y="93.1"/>
+    </g>
+    <g id="mat-poussoir">
+      <path d="M-5-3.1H5V3.1H-5Z" fill="#d2d3cd" stroke="#707873" stroke-width=".7"/>
+      <path d="M-5-4v1.5m10-1.5v1.5m-10 5V4m10-1.5V4" stroke="#b09b71" stroke-width="1.4"/>
+      <circle r="2.65" fill="#626471" stroke="#363c45" stroke-width=".55"/>
+      <path d="M-1.6-.9q.6-1.2 2-1" fill="none" stroke="#9a99a0" stroke-width=".55"/>
+    </g>
+    <g id="mat-usbc">
+      <path d="M-9.4-17.8h18.8l1.2 2.3v14.1Q10.6.1 8.6.9H-8.6q-2-.7-2-2.3v-14.1Z"
+        fill="url(#mat-metal)" stroke="#58615e" stroke-width=".8"/>
+      <path d="M-9.1-9.5v-6.1h2.3m15.9 6.1v-6.1H6.8" fill="none" stroke="#fdfcf3" stroke-width=".75"/>
+      <path d="M-6.2-15.5v2.15m12.4-2.15v2.15" stroke="#979c92" stroke-width="1.15"/>
+      <path d="M-8.2-1.95H8.2a1.75 1.75 0 0 1 0 3.5H-8.2a1.75 1.75 0 0 1 0-3.5Z"
+        fill="#333d3f" stroke="#bfc6c0" stroke-width=".7"/>
+      <path d="M-6.8-.1H6.8" stroke="#b4bdb4" stroke-width=".75" stroke-linecap="round"/>
+    </g>
+    <g id="sources-u8" fill="none" stroke="#48635f" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+      <rect x="-32" y="-6" width="18" height="11" rx="1.7"/><path d="M-13  -3v5M-29-3v5m4-5v5m4-5v5m13 5 5-15"/>
+      <rect x="4" y="-5" width="23" height="10" rx="5"/><path d="M9 0h13m5 0h7"/>
+    </g>
+    <g id="energie"><path d="m1-8-7 10h5l-1 6 8-11H1z" fill="#aa622d"/></g>
+  </defs>
+
+  <symbol id="alimentation" viewBox="0 0 200 150">
+    <g stroke="#677570" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Two cylindrical mains pins project from the back of the charger. -->
+      <path d="m76 58-31-8q-2-.5-3.2 2.1t1.2 3.8l30.7 8Z" fill="url(#mat-metal)" stroke-width="1.2"/>
+      <path d="m61 84-37-9.2q-2.2-.5-3.5 2.1t1.1 4.1l36 9.5Z" fill="url(#mat-metal)" stroke-width="1.2"/>
+      <path d="m50.8 54 16.8 4.2m-37.3 20.7 20.5 5.3" fill="none" stroke="#fbfcf4" stroke-width="1.1"/>
+      <path d="m49.5 62.6 23.8-14.3q2.4-1.2 5.1-.6l11.5 2.7-2.6 42.8-20.2 12.3-15.7-3.7q-3.5-.9-3.5-4.3V67q0-2.5 1.6-4.4Z"
+        fill="url(#mat-flanc)" stroke-width="1.35"/>
+      <path d="m49 65.2 16.8 4.2 21.3-12.6" fill="none" stroke="#a9b3aa" stroke-width="1"/>
+      <path d="M66.2 66.1 88 52.3q3.2-1.9 7.1-.9l65 15.9q3.1.8 3.3 4.8v28.5q0 3-2.8 5l-20.2 13.3q-3.8 2.1-8 1.2l-64-15.7q-4.5-1-4.5-5V71.5q0-3.6 2.3-5.4Z"
+        fill="url(#mat-ivoire)" stroke-width="1.7"/>
+      <path d="m65.3 68.2 65.3 16.1q4.4 1.1 8.1-1.1l22.5-14.8" fill="none" stroke="#b9c3ba" stroke-width="1.2"/>
+      <path d="m135.8 86.8.2 27.1q0 3.3 1.2 4.8" fill="none" stroke="#b1bab2" stroke-width="1.2"/>
+      <path d="m141.6 92.4 18.4-12q1.6-1.1 1.7.8v8.4q0 1.3-1.1 2.1l-18.2 11.9q-1.2.6-1.2-1v-8.8q0-.9.4-1.4Z"
+        fill="#354248" stroke="#838f89" stroke-width="1.35"/>
+      <path d="m144.1 97.1 15-9.7" fill="none" stroke="#bcc7bf" stroke-width="1.9"/>
+    </g>
+  </symbol>
+
+  <symbol id="c6" viewBox="0 0 200 150">
+    <!-- MuseLab, components facing the viewer and antenna above the two sockets. -->
+    <path d="M63 21h74v120.3H63Z" fill="#25302e" stroke="#354642" stroke-width="1.5"/>
+    <path d="M64.4 22.3h71.2v116.6H64.4Z" fill="#242b2c"/>
+    <path d="M75.6 4.3h48.8v21.4H75.6Z" fill="#282d31" stroke="#3b4143" stroke-width="1"/>
+    <path d="M79.2 18.9V8.1h4.7v8.3h5.3V8.1h5.3v8.3h5.1V8.1h5.2v8.3h5.6V8.1h10.3v9.8"
+      fill="none" stroke="#404447" stroke-width="1.3"/>
+    <use href="#mat-rangee" x="66.7" y="25.1"/><use href="#mat-rangee" x="133.3" y="25.1"/>
+    <g fill="none" stroke="#ad995f" stroke-width="1.3" stroke-dasharray="2 2.4">
+      <path d="M74.9 25.9v42.8h50.2V25.9"/>
+      <path d="M82.8 71h35"/>
+    </g>
+    <rect x="76.5" y="21.4" width="47" height="46.8" rx="1.7" fill="url(#mat-blindage)" stroke="#9d9f91" stroke-width="1.1"/>
+    <rect x="78" y="22.9" width="44" height="43.8" rx=".8" fill="none" stroke="#efede0" stroke-width=".6"/>
+    <g fill="#4a534e" font-family="Arial, Helvetica, sans-serif">
+      <text x="81.5" y="36.4" font-size="4.3" font-weight="700" letter-spacing=".35">ESPRESSIF</text>
+      <text x="81.4" y="45.6" font-size="6.2" font-weight="700">ESP32-C6</text>
+      <text x="81.6" y="51.6" font-size="3.3">WROOM-1</text>
+    </g>
+    <circle cx="80.7" cy="62.6" r="1" fill="#525c52"/>
+    <path d="M110.5 56h3.9v3.9h-3.9Zm5.3 0h3v3h-3Zm-5.3 5.4h3.2v3.2h-3.2Zm5.1-.2h1.7v1.4h2.6v2h-3v-1.3h-1.3Z"
+      fill="none" stroke="#767e6f" stroke-width=".8"/>
+    <g fill="none" stroke="#48544d" stroke-width=".75">
+      <path d="M75 77v14l9.1 9.1v6.2m-5.7-35v8.4l9.8 9.7v10.5m36.5-24.8v13.6L114 99.3v7.9"/>
+      <path d="M92.5 98.7v8.5l-5.2 5.2v7m24.7-24.3v8.8l5.2 5.2m-26.5 9.3v2.7m40-40.9v14.6l-4.7 4.7"/>
+    </g>
+    <g fill="#b3b8a9" stroke="#5d655b" stroke-width=".3">
+      <path d="M76.8 72.7h5.5v2.3h-5.5Zm0 4h5.5V79h-5.5Zm11.5-3.8h3v5.6h-3Zm1.9 30.9h5.3v2h-5.3Z"/>
+      <path d="M119.7 72.7h4.8v2.5h-4.8Zm0 4.2h4.8v2.5h-4.8Zm0 4.3h4.8v2.5h-4.8Zm-15.6 28h5v2.9h-5Z"/>
+    </g>
+    <path d="M96.1 74.4h7.8v5.8h-7.8Z" fill="#e7e5cc" stroke="#8f9c91" stroke-width=".8"/>
+    <circle cx="100" cy="77.3" r="1.3" fill="#ddd5a2"/>
+    <rect x="95.6" y="88" width="8.8" height="8.6" rx=".5" fill="#444a48" stroke="#898e80" stroke-width=".7"/>
+    <path d="M95 89.2v6m10-6v6m-8.2-8.5h6.2m-6.2 11.2h6.2" fill="none" stroke="#aab1a6" stroke-dasharray=".65 .7"/>
+    <path d="M92.5 112h12.6v5.6H92.5Z" fill="#3c4443" stroke="#a5ab9d" stroke-width=".6"/>
+    <path d="M93.8 110.9h10m-10 7.8h10" stroke="#b4b9af" stroke-width="1.2" stroke-dasharray=".9 1.3"/>
+    <use href="#mat-poussoir" x="77.8" y="106.6"/><use href="#mat-poussoir" x="122.2" y="106.6"/>
+    <g fill="#e8e9de" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700">
+      <text x="77.8" y="100.2" font-size="3.6">BOOT</text><text x="122.2" y="100.2" font-size="3.6">RST</text>
+      <text x="80" y="122" font-size="4">CH343</text><text x="120" y="122" font-size="4">ESP32C6</text>
+    </g>
+    <use href="#mat-usbc" x="80" y="143"/><use href="#mat-usbc" x="120" y="143"/>
+  </symbol>
+
+  <symbol id="u8" viewBox="0 0 200 150">
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <!-- Short right end, USB-C under the power button. The paper exits the long front face. -->
+      <path d="M11.5 60.5 29 40.2q2.3-2.9 7-2.1l142.7 25.6q6.7 1.1 6.4 7.1l-.2 18.6q0 3.6-2.5 6.7l-12.1 13.5q-2 2.4-6.5 1.5L16.6 84.9q-5.3-1-5.4-6.6Z"
+        fill="url(#mat-flanc)" stroke="#697770" stroke-width="1.45"/>
+      <path d="m165.8 108.2.1-16.5q0-4.3 2.5-7.4l13.8-16q2.3-2 2.5 1.6l-.1 19.7q-.1 3.3-2.6 6.4l-12.7 13.8q-3.6 2.6-3.5-1.6Z"
+        fill="#c5cdc5" stroke="#98a39c" stroke-width=".7"/>
+      <path d="M11.6 60.3q.2-2.4 2-4.4l14.9-16.3q2.6-2.9 6.9-2.1l144.5 25.8q6.5 1.2 3.2 6.1l-14 17.1q-2.4 3.5-7.3 2.6L16 63.6q-4.1-.7-4.4-3.3Z"
+        fill="url(#mat-ivoire)" stroke="#8d9a91" stroke-width="1.2"/>
+      <path d="m16.1 61.5 145.6 25.8q3.6.7 6.2-2.2L181.6 68" fill="none" stroke="#fff" stroke-width="1.3"/>
+      <path d="m13.3 70.5 148.9 26.4q3.2.7 5.8-2.3l14.7-17.2" fill="none" stroke="#8f9a94" stroke-width=".75"/>
+      <path d="m31 73.5 112.9 20q1.6.4 1.2 1.5l-.8 1.7L29 76.5l.8-2q.4-1.1 1.2-1Z" fill="#68736f"/>
+      <path d="m35 75.1 107.3 19.1q-4.5 18.6-13.6 30.7L23.4 104.7q8.3-10.2 11.6-29.6Z"
+        fill="#fff" stroke="#a7b3a9" stroke-width=".95"/>
+      <path d="m35.5 76.2 105.4 18.9" stroke="#d8ddd6" stroke-width="1.55"/>
+      <g fill="none" stroke="#b5beb6" stroke-width="1">
+        <path d="m47.7 84.6 34.6 6.2m-35.3-3.4 23.2 4.2m20.6 1.8 34.3 6.1m-35.3-3.4 18.2 3.2"/>
+        <path d="m44.1 94.2 29.8 5.4m-30.8-2.5 37.2 6.7m9.2-.4 27.1 4.9m-28.1-2.1 16.6 3.1"/>
+      </g>
+      <path d="m18.7 73.1 4.6.8q1 .2 1 1.4v2.2q-.1 1.3-1.2 1l-4.5-.9q-.9-.2-.9-1.1l-.1-2.4q0-1.1 1.1-1Z"
+        fill="#e7eae3" stroke="#9ba59c" stroke-width=".65"/>
+      <path d="m151.8 96.6 5.2.9q1 .2 1.1 1.4v2.4q0 1.1-1.1.9l-5.4-1q-.9-.3-.9-1.2v-2.3q0-1.3 1.1-1.1Z"
+        fill="#e7eae3" stroke="#9ba59c" stroke-width=".65"/>
+      <ellipse cx="166.2" cy="72.2" rx="4.7" ry="3.4" transform="rotate(-13 166.2 72.2)"
+        fill="#fafbf6" stroke="#b0b8ae" stroke-width=".85"/>
+      <path d="M176.1 87.6q.1-.7.6-1.3l3.9-4.7q1.1-1.1 1.3.4l-.1 1.4q-.1.8-.6 1.5l-3.8 4.4q-1.2 1.2-1.3-.3Z"
+        fill="#43524e" stroke="#7e8d83" stroke-width=".65"/>
+      <path d="m177.6 87.6 2.6-3.2" stroke="#aebab0" stroke-width=".55"/>
+    </g>
+    <g transform="matrix(.95 .17 -.48 .78 35 45)" fill="#788179">
+      <path d="M0 .4h2.8v6q0 1.8 1.7 1.8 1.6 0 1.6-1.8v-6h2.8v6.2q0 4-4.4 4Q0 10.6 0 6.6Z"/>
+      <path fill-rule="evenodd" d="M10 3.2h3.9q3.8 0 3.8 3.1 0 3.2-3.8 3.2h-1.4v2.2H10Zm2.5 2v2.2h1.2q1.4 0 1.4-1.1 0-1.1-1.4-1.1Z"/>
+    </g>
+  </symbol>
+  <g>
+    <rect width="880" height="290" fill="#f3f8f4"/>
+    <text class="device-name" x="130" y="34">USB 5 V</text>
+    <use href="#energie" x="130" y="53"/>
+    <text class="device-name" x="430" y="34">NanoESP32-C6</text>
+    <text class="device-name" x="712" y="34">UPrint U8</text>
+    <use href="#sources-u8" x="712" y="53"/>
+    <path class="cord power-cord" d="M193 146H208Q223 146 223 161V242Q223 258 239 258H389Q404 258 404 243V234"/>
+    <path class="radio" d="M490 113Q545 87 601 113"/>
+    <use xlink:href="#alimentation" x="30" y="60" width="200" height="150"/>
+    <use xlink:href="#c6" x="300" y="48" width="260" height="195"/>
+    <use xlink:href="#u8" x="592" y="75" width="240" height="180"/>
+    <path d="M183 152 193 146" class="cord power-cord"/>
+    <rect x="398" y="234" width="12" height="11" rx="2" fill="#91522b"/>
+    <text class="socket power-label" x="317" y="245" text-anchor="middle">CH343</text>
+    <text class="socket ble-label" x="545" y="89" text-anchor="middle">BLE</text>
+  </g>
+  <g class="compact" transform="translate(0 400)">
+    <rect width="320" height="327" fill="#f3f8f4"/>
+    <text class="device-name" x="160" y="25">NanoESP32-C6</text>
+    <path class="cord power-cord" d="M114.1 257.2H125Q138 257.2 138 244V189.3"/>
+    <path class="radio" d="M210 91Q271 112 262 197"/>
+    <use xlink:href="#c6" x="50" y="32" width="220" height="165"/>
+    <use xlink:href="#alimentation" x="0" y="197" width="140" height="105"/>
+    <use xlink:href="#u8" x="139" y="184" width="156" height="117"/>
+    <path d="M106.5 261.4 114.1 257.2" class="cord power-cord"/>
+    <rect x="133.5" y="189.5" width="9" height="8" rx="1.5" fill="#91522b"/>
+    <text class="socket power-label" x="123" y="204" text-anchor="end">CH343</text>
+    <text class="socket ble-label" x="279" y="145">BLE</text>
+    <text class="device-name" x="70" y="296">USB 5 V</text>
+    <use href="#energie" x="70" y="312"/>
+    <text class="device-name" x="223" y="296">UPrint U8</text>
+    <use href="#sources-u8" x="223" y="312"/>
+  </g>
+</svg>
